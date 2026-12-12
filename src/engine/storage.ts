@@ -7,6 +7,7 @@
  * Takes any Storage-like object, so tests run without a browser.
  */
 import type { CompanionState } from './types';
+import { STATE_SCHEMA } from './types';
 import { createEmptyState, mergeStates, type MergeReport } from './state';
 import {
   detectSchema,
@@ -82,7 +83,7 @@ export function loadState(store: KeyValueStore, ctx: MigrationContext): LoadResu
     return recoverFromUnreadable(store, raw, ctx, e);
   }
   const { state, report } = migrated;
-  if (schema === 4 && key === STORAGE_KEY) return { state, source: 'stored', report };
+  if (schema === STATE_SCHEMA && key === STORAGE_KEY) return { state, source: 'stored', report };
 
   // Upgrading: keep the original before anything is written over it. A value
   // found under a legacy key stays where it is, so it needs no copy.

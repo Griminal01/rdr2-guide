@@ -23,6 +23,8 @@ export function createEmptyState(now = 0): CompanionState {
     completed: {},
     decisions: {},
     counters: {},
+    checks: {},
+    unlocked: {},
     prefs: DEFAULT_PREFS,
     legacy: [],
   };
@@ -73,10 +75,56 @@ export function clearDecision(
   return { ...state, decisions, updatedAt: now };
 }
 
+/** A choice from a reference guide: where it is made and what may be chosen. */
+export interface ChoiceSite {
+  readonly id: DecisionId;
+  readonly node: NodeId;
+  readonly options: readonly string[];
+}
+
+/**
+ * Logs (or, with `null`, forgets) a reference-guide choice. Like the engine's
+ * own decisions, it can only be logged once the step that makes it is done.
+ */
+export function recordGuideChoice(
+  state: CompanionState,
+  site: ChoiceSite,
+  option: string | null,
+  now: number,
+): CompanionState {
+  if (!isDone(state, site.node)) throw new FirewallError(`Choice "${site.id}" belongs to a step that is not done`);
+  if (option === null) {
+    if (!Object.hasOwn(state.decisions, site.id)) return state;
+    const decisions = { ...state.decisions };
+    delete decisions[site.id];
+    return { ...state, decisions, updatedAt: now };
+  }
+  if (!site.options.includes(option)) throw new RangeError(`"${option}" is not an option of "${site.id}"`);
+  return { ...state, decisions: { ...state.decisions, [site.id]: { option, at: now } }, updatedAt: now };
+}
+
 export function setCounter(state: CompanionState, key: string, value: number, now: number): CompanionState {
   const v = Math.max(0, Math.floor(Number.isFinite(value) ? value : 0));
   if (ownValue(state.counters, key) === v) return state;
   return { ...state, counters: { ...state.counters, [key]: v }, updatedAt: now };
+}
+
+/** Ticks or unticks a reference item (checklist entry, satchel, talisman…). */
+export function setCheck(state: CompanionState, id: string, done: boolean, now: number): CompanionState {
+  if (done === Object.hasOwn(state.checks, id)) return state;
+  const checks = { ...state.checks };
+  if (done) checks[id] = now;
+  else delete checks[id];
+  return { ...state, checks, updatedAt: now };
+}
+
+/** Opens or closes a spoiler gate. Which gates may open when is the caller's rule. */
+export function setUnlocked(state: CompanionState, gate: string, open: boolean, now: number): CompanionState {
+  if (open === Object.hasOwn(state.unlocked, gate)) return state;
+  const unlocked = { ...state.unlocked };
+  if (open) unlocked[gate] = now;
+  else delete unlocked[gate];
+  return { ...state, unlocked, updatedAt: now };
 }
 
 export function setPrefs(state: CompanionState, patch: Partial<Prefs>, now: number): CompanionState {
@@ -101,14 +149,37 @@ export interface MergeReport {
   readonly decisionConflicts: readonly DecisionConflict[];
   /** Counters raised to the incoming value. */
   readonly raisedCounters: readonly string[];
+  /** Ticked items and opened gates the incoming state added. */
+  readonly addedChecks: number;
+  readonly addedUnlocks: number;
 }
 
 const earliestKnown = (a: number, b: number): number => (a === 0 ? b : b === 0 ? a : Math.min(a, b));
 
+/** Union of two timestamp maps, keeping the earliest known time. Returns how many keys were new. */
+function unionEarliest(
+  base: Readonly<Record<string, number>>,
+  incoming: Readonly<Record<string, number>>,
+): [Record<string, number>, number] {
+  const out: Record<string, number> = { ...base };
+  let added = 0;
+  for (const [id, at] of Object.entries(incoming)) {
+    const existing = ownValue(out, id);
+    if (existing === undefined) {
+      out[id] = at;
+      added += 1;
+    } else {
+      out[id] = earliestKnown(existing, at);
+    }
+  }
+  return [out, added];
+}
+
 /**
  * Merges `incoming` into `base` without losing anything from `base`:
- * completions are unioned, counters take the higher value, the device's own
- * preferences win, and import history is appended. Where both sides recorded
+ * completions, ticked items and opened gates are unioned, counters take the
+ * higher value, the device's own preferences win, and import history is
+ * appended. Where both sides recorded
  * a different choice, the more recently recorded one is kept (ties keep
  * `base`) and the other is reported.
  */
@@ -117,17 +188,9 @@ export function mergeStates(
   incoming: CompanionState,
   now: number,
 ): { state: CompanionState; report: MergeReport } {
-  const completed: Record<NodeId, number> = { ...base.completed };
-  let addedCompletions = 0;
-  for (const [id, at] of Object.entries(incoming.completed)) {
-    const existing = ownValue(completed, id);
-    if (existing === undefined) {
-      completed[id] = at;
-      addedCompletions += 1;
-    } else {
-      completed[id] = earliestKnown(existing, at);
-    }
-  }
+  const [completed, addedCompletions] = unionEarliest(base.completed, incoming.completed);
+  const [checks, addedChecks] = unionEarliest(base.checks, incoming.checks);
+  const [unlocked, addedUnlocks] = unionEarliest(base.unlocked, incoming.unlocked);
 
   const decisions: Record<DecisionId, DecisionRecord> = { ...base.decisions };
   let addedDecisions = 0;
@@ -162,9 +225,11 @@ export function mergeStates(
       completed,
       decisions,
       counters,
+      checks,
+      unlocked,
       prefs: base.prefs,
       legacy: [...base.legacy, ...incoming.legacy],
     },
-    report: { addedCompletions, addedDecisions, decisionConflicts, raisedCounters },
+    report: { addedCompletions, addedDecisions, decisionConflicts, raisedCounters, addedChecks, addedUnlocks },
   };
 }

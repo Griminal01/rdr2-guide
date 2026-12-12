@@ -119,6 +119,36 @@ How it works:
   mention something hidden, add it to `SAFE_MENTIONS` with a reason, and get
   it reviewed.
 
+Spoiler gates (the reference guides, a second, consent-based layer):
+
+- Chapter guides live in `src/data/chapters/` (`ch2.ts` … `ep2.ts`), one file
+  per part, each loaded with a dynamic `import()` by `loadGuide()` in
+  `src/data/chapters/index.ts` and nowhere else. Chapter II is open by
+  default; every later part opens only when the player confirms at its gate,
+  strictly in order, and only the most recent can be locked again.
+- `loadGuide()` refuses a closed gate, so a gated guide's text is never even
+  parsed before the player opens it. The memorial sites list
+  (`src/data/memorials.ts`) loads the same way, behind the epilogue gate.
+  Never import these files statically: a policy test fails, and the build
+  itself fails (`gatedChunks` in `vite.config.ts`) if any of them lands in a
+  chunk loaded at start-up.
+- A gate the player has neither opened nor reached is called "Next part",
+  never by its chapter title.
+- Opening a gate is not reaching the chapter. Inside an open guide, a step
+  that is not in the spoiler-safe view shows only its kind and number until
+  the player taps to show it; the next story mission and graves follow the
+  usual reveal rules. Details, choices and advice render only when expanded
+  (use `Disclosure` from `ui.tsx`, which keeps closed content out of the DOM).
+- Logging a guide choice needs the step to be done (`recordGuideChoice`).
+- Reference items (checklists, hunting, map pins) carry an `unlock` chapter
+  and are not rendered, only counted, until that chapter's gate is open.
+  `visiblePins` in `src/data/mapPins.ts` is the map's filter: open chapters,
+  switched-on layers, unfinished items, and route steps only while they are
+  available in the view. Map labels skip the camps of chapters still gated.
+- `src/data/chapters/index.ts` and `src/data/mapPins.ts` read the route to
+  name steps; they are the only bridges, and they hand components resolved
+  guides and filtered pins, never the graph.
+
 Writing data (`src/data/annotations.ts`):
 
 - Notes, reminders and audit notes must be readable by someone who has *just*
@@ -126,6 +156,25 @@ Writing data (`src/data/annotations.ts`):
 - Every claim cites a source in the file header. Mark anything only one
   source supports as medium confidence in a comment.
 - Don't put spoilers in commit messages, PR titles or this file either.
+
+Writing guides and reference data (`src/data/chapters/`, `hunting.ts`,
+`completion.ts`, `collectibles.ts`, `memorials.ts`):
+
+- A guide never repeats titles: steps point at route node ids and take their
+  names from the route. Every node of the chapter appears exactly once, in
+  route order (`guides.test.ts`).
+- Text attached to a step must make sense to someone who has just reached it.
+  Text anywhere in a guide may name things from its own chapter and earlier,
+  but never later missions, characters' fates or later camps:
+  `spoilersIn()` in `src/test/spoilerText.ts` checks every string against
+  later titles, ids and camps.
+- Positions come from the gazetteer (`src/data/places.ts`): data refers to a
+  place id plus an optional nudge, never raw coordinates. Positions are
+  approximate and hand-placed; nothing is traced from map artwork.
+- Ids of checklist entries, satchels, trinkets and guide extras are saved in
+  the player's ticks, so they are permanent, like node ids.
+- Each data file cites its sources in its header; single-source claims are
+  marked medium confidence in a comment.
 
 ## Engine rules
 
@@ -145,8 +194,8 @@ Writing data (`src/data/annotations.ts`):
 
 ## State and migrations
 
-- Progress lives under `localStorage['rdr2_companion_state']` (schema 4).
-  Older shapes (v1, v2, v3) are documented in `docs/legacy-state.md`.
+- Progress lives under `localStorage['rdr2_companion_state']` (schema 5).
+  Older shapes (v1, v2, v3, v4) are documented in `docs/legacy-state.md`.
 - Migration is **non-destructive**: the input is never mutated, a verbatim
   copy of any legacy payload is archived (in the state and under
   `rdr2_companion_state.legacy-vN`), unreadable data is archived before
@@ -155,8 +204,9 @@ Writing data (`src/data/annotations.ts`):
 - A schema change means a new `migrateVnToVn+1` step, a fixture of the old
   shape in `src/engine/__fixtures__/`, and a fidelity test. Never edit a
   released step's behaviour.
-- Imports merge, they don't replace: completions are unioned, the newer
-  decision wins and conflicts are reported, counters take the maximum.
+- Imports merge, they don't replace: completions, ticks and opened gates are
+  unioned, the newer decision wins and conflicts are reported, counters take
+  the maximum.
 
 ## Code style
 

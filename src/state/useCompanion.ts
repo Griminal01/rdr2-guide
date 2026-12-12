@@ -4,10 +4,15 @@ import { GRAPH, migrationContext } from '../data';
 import {
   clearDecision,
   recordDecision,
+  recordGuideChoice,
+  setCheck,
   setCounter,
   setNodeDone,
   setPrefs,
+  setUnlocked,
+  type ChoiceSite,
 } from '../engine/state';
+import { isGuideOpen, lastOpenedGate, nextGate, type GuideChapterId } from '../data/chapters';
 import {
   exportBackup,
   importBackup,
@@ -46,6 +51,12 @@ export interface Companion {
   setDone(id: NodeId, done: boolean): void;
   decide(decision: string, option: string | null): void;
   setCount(key: string, value: number): void;
+  /** Ticks a reference item (checklist entry, satchel, talisman, guide extra). */
+  check(id: string, done: boolean): void;
+  /** Logs a reference-guide choice; `null` forgets it. */
+  choose(site: ChoiceSite, option: string | null): void;
+  /** Opens the next spoiler gate, or closes the most recently opened one. */
+  setGate(id: GuideChapterId, open: boolean): void;
   updatePrefs(patch: Partial<Prefs>): void;
   importText(text: string): ImportResult;
   undoLastImport(): boolean;
@@ -84,6 +95,24 @@ export function useCompanion(store?: KeyValueStore): Companion {
     setState((s) => setCounter(s, key, value, Date.now()));
   }, []);
 
+  const check = useCallback((id: string, done: boolean) => {
+    setState((s) => setCheck(s, id, done, Date.now()));
+  }, []);
+
+  const choose = useCallback((site: ChoiceSite, option: string | null) => {
+    setState((s) => recordGuideChoice(s, site, option, Date.now()));
+  }, []);
+
+  const setGate = useCallback((id: GuideChapterId, open: boolean) => {
+    setState((s) => {
+      // Gates open strictly in order and close from the most recent backwards.
+      if (open && nextGate(s.unlocked) !== id) return s;
+      if (!open && lastOpenedGate(s.unlocked) !== id) return s;
+      if (open === isGuideOpen(s.unlocked, id)) return s;
+      return setUnlocked(s, id, open, Date.now());
+    });
+  }, []);
+
   const updatePrefs = useCallback((patch: Partial<Prefs>) => {
     setState((s) => setPrefs(s, patch, Date.now()));
   }, []);
@@ -105,5 +134,20 @@ export function useCompanion(store?: KeyValueStore): Companion {
 
   const exportFile = useCallback(() => exportBackup(state, Date.now()), [state]);
 
-  return { state, view, boot, saveError, setDone, decide, setCount, updatePrefs, importText, undoLastImport, exportFile };
+  return {
+    state,
+    view,
+    boot,
+    saveError,
+    setDone,
+    decide,
+    setCount,
+    check,
+    choose,
+    setGate,
+    updatePrefs,
+    importText,
+    undoLastImport,
+    exportFile,
+  };
 }

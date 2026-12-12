@@ -80,10 +80,10 @@ export interface NodeDef {
 }
 
 // ---------------------------------------------------------------------------
-// Persisted state (schema 4, stored under `rdr2_companion_state`)
+// Persisted state (schema 5, stored under `rdr2_companion_state`)
 // ---------------------------------------------------------------------------
 
-export const STATE_SCHEMA = 4 as const;
+export const STATE_SCHEMA = 5 as const;
 
 export interface DecisionRecord {
   readonly option: string;
@@ -96,7 +96,7 @@ export interface Prefs {
   readonly revealMissionNames: boolean;
 }
 
-export type LegacySchema = 1 | 2 | 3;
+export type LegacySchema = 1 | 2 | 3 | 4;
 
 export interface LegacyImportRecord {
   readonly fromSchema: LegacySchema;
@@ -118,11 +118,21 @@ export interface CompanionState {
    */
   readonly completed: Readonly<Record<NodeId, number>>;
   readonly decisions: Readonly<Record<DecisionId, DecisionRecord>>;
-  /** Collectible counters, e.g. `cigarette-cards`. */
+  /** Collectible counters, e.g. `cigarette-cards`, and pelt tallies (`pelt:<satchel>:<animal>`). */
   readonly counters: Readonly<Record<string, number>>;
+  /**
+   * Ticked reference items (checklists, satchels, talismans) → epoch ms. Keys
+   * are the data modules' permanent ids; unknown ones are kept, never deleted.
+   */
+  readonly checks: Readonly<Record<string, number>>;
+  /** Spoiler gates the player has opened (chapter guide id → epoch ms). */
+  readonly unlocked: Readonly<Record<string, number>>;
   readonly prefs: Prefs;
   readonly legacy: readonly LegacyImportRecord[];
 }
+
+/** The schema-4 shape, kept so its migration step stays typed. */
+export type CompanionStateV4 = Omit<CompanionState, 'schema' | 'checks' | 'unlocked'> & { readonly schema: 4 };
 
 /** British English labels for each kind of step. */
 export const KIND_LABEL: Readonly<Record<NodeKind, string>> = Object.freeze({

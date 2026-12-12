@@ -10,11 +10,14 @@
  *   v3  { version: 3, savedAt, progress: { "<node id>": { done, at } },
  *         choices: { "<decision id>": "option" | { option, at } },
  *         settings, collectibles }
- *   v4  The current `CompanionState` (`schema: 4`).
+ *   v4  { schema: 4, updatedAt, completed: { "<node id>": at }, decisions,
+ *         counters, prefs, legacy }
+ *   v5  The current `CompanionState` (`schema: 5`): v4 plus `checks` (ticked
+ *       reference items) and `unlocked` (opened spoiler gates).
  *
  * Guarantees, each covered by tests:
  *   - The input is never mutated.
- *   - Migration runs as a chain (v1→v2→v3→v4), each step pure and small.
+ *   - Migration runs as a chain (v1→v2→v3→v4→v5), each step pure and small.
  *   - Every legacy completion either maps to a node or is listed in
  *     `unmapped`. Unknown fields are listed too. Nothing is silently dropped.
  *   - A verbatim copy of the legacy payload is archived in `state.legacy`, so
@@ -23,6 +26,7 @@
  */
 import type {
   CompanionState,
+  CompanionStateV4,
   DecisionId,
   DecisionRecord,
   LegacyImportRecord,
@@ -108,11 +112,14 @@ export interface LegacyV3 {
   readonly collectibles?: unknown;
 }
 
+const V4_FIELDS = ['schema', 'updatedAt', 'completed', 'decisions', 'counters', 'prefs', 'legacy'];
+
 const KNOWN_FIELDS: Readonly<Record<DetectedSchema, readonly string[]>> = {
   1: ['v', 'ts', 'done', 'names', 'n'],
   2: ['version', 'savedAt', 'completed', 'settings', 'collectibles'],
   3: ['version', 'savedAt', 'progress', 'choices', 'settings', 'collectibles'],
-  4: ['schema', 'updatedAt', 'completed', 'decisions', 'counters', 'prefs', 'legacy'],
+  4: V4_FIELDS,
+  5: [...V4_FIELDS, 'checks', 'unlocked'],
 };
 
 // ---------------------------------------------------------------------------
@@ -187,13 +194,15 @@ export function unwrapBackup(input: unknown): unknown {
 export function detectSchema(input: unknown): DetectedSchema | null {
   if (!isObj(input)) return null;
   const marker = input['schema'] ?? input['version'] ?? input['v'];
-  if (marker === 1 || marker === 2 || marker === 3 || marker === 4) return marker;
+  if (marker === 1 || marker === 2 || marker === 3 || marker === 4 || marker === 5) return marker;
   if (typeof marker === 'number') return null;
   // No marker: recognise by shape.
   if (isObj(input['done'])) return 1;
   if (Array.isArray(input['completed'])) return 2;
   if (isObj(input['progress'])) return 3;
-  if (isObj(input['completed']) && isObj(input['prefs'])) return 4;
+  if (isObj(input['completed']) && isObj(input['prefs'])) {
+    return isObj(input['checks']) || isObj(input['unlocked']) ? 5 : 4;
+  }
   return null;
 }
 
@@ -261,8 +270,8 @@ export function migrateV2toV3(input: LegacyV2, ctx: MigrationContext): StepOutpu
   };
 }
 
-/** v3 → v4: progress, choices, settings and collectibles take their current form. */
-export function migrateV3toV4(input: LegacyV3, ctx: MigrationContext): StepOutput<Omit<CompanionState, 'legacy'>> {
+/** v3 → v4: progress, choices, settings and collectibles take their v4 form. */
+export function migrateV3toV4(input: LegacyV3, ctx: MigrationContext): StepOutput<Omit<CompanionStateV4, 'legacy'>> {
   const unmapped: string[] = [];
   const warnings: string[] = [];
 
@@ -306,7 +315,7 @@ export function migrateV3toV4(input: LegacyV3, ctx: MigrationContext): StepOutpu
 
   return {
     next: {
-      schema: STATE_SCHEMA,
+      schema: 4,
       updatedAt: toEpoch(input.savedAt) ?? ctx.now,
       completed,
       decisions,
@@ -318,20 +327,45 @@ export function migrateV3toV4(input: LegacyV3, ctx: MigrationContext): StepOutpu
   };
 }
 
-/** Coerces something that claims to be v4 into a well-formed state, keeping every id. */
-export function normaliseCurrent(input: Obj, ctx: MigrationContext): MigrationResult {
-  const warnings: string[] = [];
-  const unmapped = unknownFields(input, 4);
+interface ReadOutput<T> {
+  readonly state: T;
+  readonly unmapped: string[];
+  readonly warnings: string[];
+}
 
-  const completed: Record<NodeId, number> = {};
-  for (const [id, at] of entries(input['completed'])) {
+/** Epoch-ms map from an object, skipping unsafe keys. Unknown node ids are kept, with a warning. */
+function timestamps(
+  value: unknown,
+  label: string,
+  unmapped: string[],
+  warn?: (id: string) => string | null,
+  warnings?: string[],
+): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const [id, at] of entries(value)) {
     if (UNSAFE_KEYS.has(id)) {
-      unmapped.push(`completed:${id}`);
+      unmapped.push(`${label}:${id}`);
       continue;
     }
-    completed[id] = toEpoch(at) ?? 0;
-    if (!ctx.knownNodes.has(id)) warnings.push(`Kept "${id}", which is not on the current route.`);
+    out[id] = toEpoch(at) ?? 0;
+    const w = warn?.(id);
+    if (w && warnings) warnings.push(w);
   }
+  return out;
+}
+
+/** Reads a v4-shaped object into a well-formed v4 state, keeping every id. */
+export function readV4(input: Obj, ctx: MigrationContext): ReadOutput<CompanionStateV4> {
+  const warnings: string[] = [];
+  const unmapped = unknownFields(input, 4).filter((f) => f !== 'field:checks' && f !== 'field:unlocked');
+
+  const completed = timestamps(
+    input['completed'],
+    'completed',
+    unmapped,
+    (id) => (ctx.knownNodes.has(id) ? null : `Kept "${id}", which is not on the current route.`),
+    warnings,
+  );
   const decisions: Record<DecisionId, DecisionRecord> = {};
   for (const [id, rec] of entries(input['decisions'])) {
     const option = isObj(rec) ? rec['option'] : undefined;
@@ -352,7 +386,7 @@ export function normaliseCurrent(input: Obj, ctx: MigrationContext): MigrationRe
 
   return {
     state: {
-      schema: STATE_SCHEMA,
+      schema: 4,
       updatedAt: toEpoch(input['updatedAt']) ?? ctx.now,
       completed,
       decisions,
@@ -360,7 +394,32 @@ export function normaliseCurrent(input: Obj, ctx: MigrationContext): MigrationRe
       prefs: { ...DEFAULT_PREFS, revealMissionNames: truthy(prefs['revealMissionNames']) },
       legacy,
     },
-    report: { fromSchema: 4, steps: [], completions: Object.keys(completed).length, unmapped, warnings },
+    unmapped,
+    warnings,
+  };
+}
+
+/** v4 → v5: nothing ticked in the new reference checklists yet, no spoiler gates opened. */
+export function migrateV4toV5(input: CompanionStateV4): StepOutput<CompanionState> {
+  return { next: { ...input, schema: STATE_SCHEMA, checks: {}, unlocked: {} }, unmapped: [], warnings: [] };
+}
+
+/** Coerces something that claims to be the current schema into a well-formed state, keeping every id. */
+export function normaliseCurrent(input: Obj, ctx: MigrationContext): MigrationResult {
+  const v4 = readV4(input, ctx);
+  const unmapped = [...v4.unmapped];
+  const checks = timestamps(input['checks'], 'check', unmapped);
+  const unlocked = timestamps(input['unlocked'], 'unlocked', unmapped);
+  const state: CompanionState = { ...v4.state, schema: STATE_SCHEMA, checks, unlocked };
+  return {
+    state,
+    report: {
+      fromSchema: STATE_SCHEMA,
+      steps: [],
+      completions: Object.keys(state.completed).length,
+      unmapped,
+      warnings: v4.warnings,
+    },
   };
 }
 
@@ -380,41 +439,51 @@ export function migrate(input: unknown, ctx: MigrationContext): MigrationResult 
   if (schema === STATE_SCHEMA) return normaliseCurrent(value, ctx);
 
   const raw: unknown = structuredClone(value);
-  const unmapped: string[] = unknownFields(value, schema);
+  const unmapped: string[] = schema === 4 ? [] : unknownFields(value, schema);
   const warnings: string[] = [];
   const steps: string[] = [];
 
-  let current: unknown = value;
-  let from: DetectedSchema = schema;
   const run = <T>(label: string, out: StepOutput<T>): T => {
     steps.push(label);
     unmapped.push(...out.unmapped);
     warnings.push(...out.warnings);
     return out.next;
   };
-  if (from === 1) {
-    current = run('v1→v2', migrateV1toV2(current as LegacyV1));
-    from = 2;
+
+  let v4: CompanionStateV4;
+  if (schema === 4) {
+    const read = readV4(value, ctx);
+    unmapped.push(...read.unmapped);
+    warnings.push(...read.warnings);
+    v4 = read.state;
+  } else {
+    let current: unknown = value;
+    let from: LegacySchema = schema;
+    if (from === 1) {
+      current = run('v1→v2', migrateV1toV2(current as LegacyV1));
+      from = 2;
+    }
+    if (from === 2) {
+      current = run('v2→v3', migrateV2toV3(current as LegacyV2, ctx));
+      from = 3;
+    }
+    v4 = { ...run('v3→v4', migrateV3toV4(current as LegacyV3, ctx)), legacy: [] };
   }
-  if (from === 2) {
-    current = run('v2→v3', migrateV2toV3(current as LegacyV2, ctx));
-    from = 3;
-  }
-  const v4 = run('v3→v4', migrateV3toV4(current as LegacyV3, ctx));
+  const v5 = run('v4→v5', migrateV4toV5(v4));
 
   const record: LegacyImportRecord = {
     fromSchema: schema,
     importedAt: ctx.now,
-    sourceSavedAt: toEpoch(value['ts'] ?? value['savedAt']),
+    sourceSavedAt: toEpoch(value['ts'] ?? value['savedAt'] ?? value['updatedAt']),
     raw,
     unmapped: [...unmapped],
   };
   return {
-    state: { ...v4, legacy: [record] },
+    state: { ...v5, legacy: [...v4.legacy, record] },
     report: {
       fromSchema: schema,
       steps,
-      completions: Object.keys(v4.completed).length,
+      completions: Object.keys(v5.completed).length,
       unmapped,
       warnings,
     },

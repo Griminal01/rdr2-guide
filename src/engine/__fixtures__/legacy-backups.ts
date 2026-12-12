@@ -1,7 +1,8 @@
 /**
  * The same playthrough (Chapter I done, early Chapter II, two collectibles,
  * names shown) as each legacy app version would have saved it. v1 is the real
- * shape of the v1 page; v2 and v3 follow docs/legacy-state.md.
+ * shape of the v1 page; v2 and v3 follow docs/legacy-state.md; v4 is exactly
+ * what this app stored before schema 5.
  */
 
 /** The state the v1 page shipped with: Chapter I ticked off. */
@@ -55,4 +56,23 @@ export const V3_BACKUP = {
   choices: {},
   settings: { showNames: true },
   collectibles: { cards: 12, bones: 3 },
+};
+
+/** What this app saved under schema 4 for the same playthrough, after a v1 import. */
+export const V4_BACKUP = {
+  schema: 4,
+  updatedAt: 1765540800000,
+  completed: Object.fromEntries(SAME_PLAYTHROUGH_NODE_IDS.map((id) => [id, 1765540000000])),
+  decisions: { 'anthony-foreman': { option: 'spared', at: 1765540900000 } },
+  counters: { 'cigarette-cards': 12, 'dinosaur-bones': 3 },
+  prefs: { revealMissionNames: true },
+  legacy: [
+    {
+      fromSchema: 1,
+      importedAt: 1765540700000,
+      sourceSavedAt: 1765540600000,
+      raw: { v: 1, ts: 1765540600000, done: { 'c1-0': 1 }, names: true, n: { cards: 12 } },
+      unmapped: [],
+    },
+  ],
 };

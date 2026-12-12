@@ -29,3 +29,75 @@ export function ReasonChip({ reason }: { reason: RecommendationReason }) {
   const r = REASON[reason];
   return <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${r.className}`}>{r.label}</span>;
 }
+
+/** A square tick for reference items (checklist entries, detours, satchels). */
+export function CheckButton({ done, label, onToggle }: { done: boolean; label: string; onToggle: () => void }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={done}
+      aria-label={`${done ? 'Mark not done' : 'Mark done'}: ${label}`}
+      onClick={onToggle}
+      className={`tap relative flex size-11 shrink-0 items-center justify-center self-start rounded-xl border-2 ${
+        done ? 'border-sage bg-[#3d4a33]' : 'border-[#5b524c] bg-transparent'
+      }`}
+    >
+      {done && (
+        <svg viewBox="0 0 24 24" className="size-6" aria-hidden="true">
+          <path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" />
+        </svg>
+      )}
+    </button>
+  );
+}
+
+/**
+ * An in-flow disclosure. Unlike a closed `<details>`, whose contents still sit
+ * in the DOM, the body here is not rendered at all until it is opened, so
+ * anything behind it stays out of the page until the player asks for it.
+ */
+export function Disclosure({
+  label,
+  children,
+  open,
+  onToggle,
+  className = '',
+}: {
+  label: ReactNode;
+  children: ReactNode;
+  open: boolean;
+  onToggle: (open: boolean) => void;
+  className?: string;
+}) {
+  return (
+    <div className={className}>
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => onToggle(!open)}
+        className="tap -ml-1 flex items-center gap-2 rounded-lg px-1 text-left text-[15px] font-semibold text-sky"
+      >
+        <svg viewBox="0 0 12 12" className={`size-3 shrink-0 ${open ? 'rotate-90' : ''}`} aria-hidden="true">
+          <path d="M4 2l4 4-4 4" fill="none" stroke="currentColor" strokeWidth="2" />
+        </svg>
+        {label}
+      </button>
+      {open && <div className="mt-1 flex flex-col gap-2">{children}</div>}
+    </div>
+  );
+}
+
+export function Chip({ children, tone = 'plain' }: { children: ReactNode; tone?: 'plain' | 'alert' | 'ok' | 'brass' }) {
+  const c =
+    tone === 'alert'
+      ? 'bg-blood text-white'
+      : tone === 'ok'
+        ? 'bg-sage text-bg'
+        : tone === 'brass'
+          ? 'bg-brass text-bg'
+          : 'bg-line text-ink';
+  return <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${c}`}>{children}</span>;
+}
+
+/** Plural helper: `plural(3, 'pelt')` is "3 pelts". */
+export const plural = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`;

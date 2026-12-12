@@ -70,6 +70,20 @@ describe('Spoiler Firewall boundaries', () => {
     }
   });
 
+  it('imports gated guides and the memorial list only lazily, behind their gates', () => {
+    const GATED = /(?:chapters\/|\.\/)(?:ch[2-6]|ep[12])['"]|\/memorials['"]|'\.\/memorials'/;
+    for (const file of SHIPPED) {
+      const code = stripComments(read(file));
+      // Static imports would put gated text in the start-up bundle.
+      for (const line of code.match(/^\s*(?:import|export)\s(?!type\b)[^;]*from\s*['"][^'"]+['"]/gm) ?? []) {
+        expect(line, label(file)).not.toMatch(GATED);
+      }
+      if (/\bimport\((['"])[^'"]*(?:ch[2-6]|ep[12]|memorials)\1\)/.test(code)) {
+        expect([join('src', 'data', 'chapters', 'index.ts'), join('src', 'data', 'completion.ts')]).toContain(label(file));
+      }
+    }
+  });
+
   it('calls createView in exactly one place', () => {
     const callers = SHIPPED.filter((p) => /createView\(/.test(read(p)) && !p.includes(join('src', 'engine')));
     expect(callers.map(label)).toEqual([join('src', 'state', 'useCompanion.ts')]);
