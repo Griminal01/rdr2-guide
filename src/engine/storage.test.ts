@@ -13,7 +13,7 @@ import {
 import { createView } from './graph';
 import { createEmptyState, setNodeDone } from './state';
 import { GRAPH, migrationContext } from '../data';
-import { V1_BACKUP, V2_BACKUP, V3_BACKUP } from './__fixtures__/legacy-backups';
+import { V1_BACKUP, V2_BACKUP, V3_BACKUP, V4_BACKUP } from './__fixtures__/legacy-backups';
 
 const NOW = Date.UTC(2026, 11, 12, 18, 0, 0);
 const ctx = migrationContext(NOW);
@@ -45,6 +45,7 @@ describe('loadState', () => {
     ['v1', V1_BACKUP, 1],
     ['v2', V2_BACKUP, 2],
     ['v3', V3_BACKUP, 3],
+    ['v4', V4_BACKUP, 4],
   ] as const)('upgrades a %s value in place after archiving it verbatim', (_label, backup, schema) => {
     const store = new MemoryStore();
     const raw = JSON.stringify(backup);

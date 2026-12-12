@@ -37,7 +37,10 @@ function Options({ companion }: { companion: Companion }) {
 function Collectibles({ companion }: { companion: Companion }) {
   return (
     <Card>
-      <SectionTitle>100% collectibles</SectionTitle>
+      <SectionTitle>Quick counters</SectionTitle>
+      <p className="-mt-2 mb-3 text-[15px] text-mute">
+        Running totals, kept from older backups. For item-by-item lists with locations, use the 100% tab.
+      </p>
       <ul className="flex flex-col gap-3">
         {COUNTERS.map((c) => {
           const value = Math.min(c.total, companion.state.counters[c.key] ?? 0);

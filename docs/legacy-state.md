@@ -13,7 +13,8 @@ value has had, so old backups can always be read. The code that reads them is
 | v1 | The single-page "RDR2 chronological guide" (stored under `rdr2-route-v1`) | **Real.** Taken from the page's own code and its default state. |
 | v2 | Reconstruction | **Assumed.** No v2 backup was available when the importer was written. |
 | v3 | Reconstruction | **Assumed.** As above. |
-| v4 | This app | **Current.** Defined by `CompanionState` in `src/engine/types.ts`. |
+| v4 | This app, first release | **Real.** Superseded by v5; read losslessly. |
+| v5 | This app | **Current.** Defined by `CompanionState` in `src/engine/types.ts`. |
 
 If you have a real v2 or v3 backup, add it (with personal data removed) to
 `src/engine/__fixtures__/` and a fidelity test in `migrations.test.ts`. If its
@@ -78,7 +79,7 @@ longer names.
 - `choices` maps a decision id to an option, either as a bare string or as
   `{ "option": "…", "at": 1765540800000 }`.
 
-## v4 (current)
+## v4
 
 ```json
 {
@@ -105,9 +106,35 @@ longer names.
   be mapped, so a later release with better mappings can re-run it.
 - Ids not on the current route are kept, with a warning, never deleted.
 
+## v5 (current)
+
+v4 plus two maps, both id → time:
+
+```json
+{
+  "schema": 5,
+  "…": "every v4 field, unchanged",
+  "checks": { "legendary-animals.beaver": 1765540800000, "hunting.satchel.kit-satchel": 1765540800000 },
+  "unlocked": { "c3": 1765540800000 }
+}
+```
+
+- `checks` holds ticked reference items: checklist entries (`<section>.<slug>`),
+  crafted satchels and trinkets (`hunting.satchel.<id>`, `hunting.trinket.<id>`)
+  and guide extras (`guide.<chapter>.<interlude|companion|request>.<id>`).
+- `unlocked` holds the spoiler gates the player has opened, by guide chapter.
+  Chapter II is open without an entry. A gate counts only if every gate before
+  it is open too.
+- Pelts set aside for a satchel are counters named `pelt:<satchel>:<animal>`.
+- Choices logged from a chapter guide live in `decisions` next to the route's
+  own decisions, under the guide's choice id.
+
+`migrateV4toV5` adds both maps empty; nothing else changes. Imports union both
+maps (earliest time wins), like `completed`.
+
 ## Collectible keys
 
-| v1–v3 key | v4 counter |
+| v1–v3 key | v4/v5 counter |
 | --- | --- |
 | `cards` | `cigarette-cards` |
 | `bones` | `dinosaur-bones` |
@@ -123,7 +150,7 @@ Unknown keys pass through unchanged.
 
 | Key | Written when | Contents |
 | --- | --- | --- |
-| `rdr2_companion_state` | Every change | Current state (v4) |
+| `rdr2_companion_state` | Every change | Current state (v5) |
 | `rdr2_companion_state.legacy-v<N>` | A legacy value is upgraded on load | The legacy value, verbatim; written once, never overwritten |
 | `rdr2_companion_state.unreadable-<time>` | The stored value cannot be read | The unreadable value, verbatim, before starting fresh |
 | `rdr2_companion_state.previous` | Before every import | The state as it was, for "Undo import" |
@@ -138,8 +165,9 @@ that happens.
 "Export backup" writes `rdr2-companion-backup-YYYY-MM-DD.json`:
 
 ```json
-{ "app": "rdr2-guide", "key": "rdr2_companion_state", "exportedAt": "…", "state": { "schema": 4, "…": "…" } }
+{ "app": "rdr2-guide", "key": "rdr2_companion_state", "exportedAt": "…", "state": { "schema": 5, "…": "…" } }
 ```
 
-Importing merges rather than replaces: completions are combined, the newer
-choice wins (conflicts are listed), and counters take the higher value.
+Importing merges rather than replaces: completions, ticks and opened gates are
+combined, the newer choice wins (conflicts are listed), and counters take the
+higher value.

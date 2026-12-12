@@ -1,14 +1,31 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
+import type { ViewId } from './components/Header';
 import { GRAPH } from './data';
 import { createView } from './engine/graph';
 import { createEmptyState } from './engine/state';
 import { STORAGE_KEY, type KeyValueStore } from './engine/storage';
 import type { CompanionState } from './engine/types';
 import { V1_PAGE_DEFAULT } from './engine/__fixtures__/legacy-backups';
+import { PLACE_NAMED } from './test/spoilerText';
+
+/**
+ * Records every gated guide module that gets imported. A gated chapter's text
+ * must never be parsed, let alone rendered, before the player opens its gate.
+ */
+const imported = vi.hoisted(() => [] as string[]);
+vi.mock('./data/chapters/ch3', async (original) => (imported.push('c3'), original()));
+vi.mock('./data/chapters/ch4', async (original) => (imported.push('c4'), original()));
+vi.mock('./data/chapters/ch5', async (original) => (imported.push('c5'), original()));
+vi.mock('./data/chapters/ch6', async (original) => (imported.push('c6'), original()));
+vi.mock('./data/chapters/ep1', async (original) => (imported.push('e1'), original()));
+vi.mock('./data/chapters/ep2', async (original) => (imported.push('e2'), original()));
+vi.mock('./data/memorials', async (original) => (imported.push('memorials'), original()));
+
+const ALL_VIEWS = ['next', 'route', 'guide', 'map', 'audit', 'hunt', 'complete', 'more'] as const satisfies readonly ViewId[];
 
 class MemoryStore implements KeyValueStore {
   readonly data = new Map<string, string>();
@@ -29,11 +46,30 @@ function seeded(state: CompanionState): MemoryStore {
   return store;
 }
 
-async function go(view: 'next' | 'route' | 'audit' | 'more') {
+async function go(view: ViewId) {
   await act(async () => {
     window.location.hash = `#${view}`;
     window.dispatchEvent(new HashChangeEvent('hashchange'));
   });
+  // Lazily loaded guides finish loading.
+  await waitFor(() => expect(screen.queryByText('Loading the guide…')).toBeNull());
+}
+
+/**
+ * Opens every disclosure and every "best choice" on the page, the way a
+ * curious player would, but never a "Tap to show" reveal: those are the
+ * player's explicit consent and are tested separately.
+ */
+async function expandAll() {
+  const user = userEvent.setup();
+  for (let round = 0; round < 6; round++) {
+    const closed = [
+      ...document.querySelectorAll<HTMLElement>('button[aria-expanded="false"]'),
+      ...screen.queryAllByRole('button', { name: 'Show the best choice' }),
+    ];
+    if (closed.length === 0) return;
+    for (const b of closed) if (b.isConnected) await user.click(b);
+  }
 }
 
 /** All rendered text plus every attribute value: where a leak could hide. */
@@ -51,11 +87,13 @@ describe('Spoiler Firewall in the DOM', () => {
   const state = stateThrough('c2.good-honest-snake-oil');
   const view = createView(GRAPH, state);
   const visibleTitles = view.nodes.map((n) => n.title).join('\n');
-  const hidden = [...GRAPH.nodes.values()].filter((n) => !view.byId.has(n.id));
+  // Robberies named after a place may be named as places (map labels, item locations).
+  const hidden = [...GRAPH.nodes.values()].filter((n) => !view.byId.has(n.id) && !PLACE_NAMED.has(n.id));
 
-  it.each(['next', 'route', 'audit', 'more'] as const)('renders nothing locked on the %s view', async (name) => {
+  it.each(ALL_VIEWS)('renders nothing locked on the %s view, even with everything expanded', async (name) => {
     render(<App store={seeded(state)} />);
     await go(name);
+    await expandAll();
     const text = domText();
 
     // Node ids are derived from titles, so they must never reach the DOM.
@@ -67,6 +105,17 @@ describe('Spoiler Firewall in the DOM', () => {
       expect(text, ch.id).not.toContain(ch.camp);
       expect(text, ch.id).not.toContain(ch.title);
     }
+    const next = GRAPH.nodes.get(view.nextMain as string)?.title as string;
+    expect(text, 'next story mission').not.toContain(next);
+  });
+
+  it('never loads a gated guide or the memorial list before its gate is opened', async () => {
+    render(<App store={seeded(state)} />);
+    for (const name of ALL_VIEWS) {
+      await go(name);
+      await expandAll();
+    }
+    expect(imported).toEqual([]);
   });
 
   it('keeps the next story mission’s name out of the DOM until tapped', async () => {
@@ -92,24 +141,184 @@ describe('Spoiler Firewall in the DOM', () => {
   });
 });
 
-describe('mobile rules', () => {
-  it.each(['next', 'route', 'audit', 'more'] as const)(
-    'gives every interactive element on the %s view a 44 × 44 px target',
-    async (name) => {
-      render(<App store={seeded(stateThrough('c2.the-spines-of-america'))} />);
+describe('the Chapter II guide, open by default', () => {
+  /** Opens every disclosure and every piece of advice, quickly. */
+  async function expandAllFast() {
+    for (let round = 0; round < 6; round++) {
+      const closed = [
+        ...document.querySelectorAll<HTMLElement>('button[aria-expanded="false"]'),
+        ...screen.queryAllByRole('button', { name: 'Show the best choice' }),
+      ];
+      if (closed.length === 0) return;
+      await act(async () => {
+        for (const b of closed) if (b.isConnected) fireEvent.click(b);
+      });
+    }
+  }
+
+  const c1Finale = GRAPH.byChapter.get('c1')?.filter((id) => GRAPH.nodes.get(id)?.kind === 'main').at(-1) as string;
+  const points = [c1Finale, ...GRAPH.mainline.filter((id) => GRAPH.nodes.get(id)?.chapter === 'c2')];
+
+  it.each(points)('names nothing the player has not reached, after %s', async (mainId) => {
+    const state = stateThrough(mainId);
+    const view = createView(GRAPH, state);
+    const visibleTitles = view.nodes.map((n) => n.title).join('\n');
+    render(<App store={seeded(state)} />);
+    await go('guide');
+    await expandAllFast();
+    const text = domText();
+    expect(text).not.toMatch(/(?:^|[^a-z0-9])(?:c[1-6]|e[12])\.[a-z]/);
+    for (const node of GRAPH.nodes.values()) {
+      if (view.byId.has(node.id) || PLACE_NAMED.has(node.id) || visibleTitles.includes(node.title)) continue;
+      expect(text, node.id).not.toContain(node.title);
+    }
+    for (const ch of GRAPH.chapters.filter((c) => !view.chapters.some((v) => v.id === c.id))) {
+      expect(text, ch.id).not.toContain(ch.camp);
+      expect(text, ch.id).not.toContain(ch.title);
+    }
+    // The next story mission's name stays out of the page until tapped, guide text included.
+    const next = view.nextMain ? GRAPH.nodes.get(view.nextMain)?.title : undefined;
+    const others = view.nodes.filter((n) => n.id !== view.nextMain).map((n) => n.title).join('\n');
+    if (next && !others.includes(next)) expect(text, `next: ${view.nextMain}`).not.toContain(next);
+  });
+});
+
+describe('spoiler gates', () => {
+  const state = stateThrough('c2.good-honest-snake-oil');
+  const view = createView(GRAPH, state);
+  const visibleTitles = view.nodes.map((n) => n.title).join('\n');
+
+  it('opens the next part only after the player confirms, and can lock it again', async () => {
+    const user = userEvent.setup();
+    const store = seeded(state);
+    render(<App store={store} />);
+    await go('guide');
+    expect(screen.getByRole('heading', { name: 'Chapter II' })).toBeInTheDocument();
+    expect(domText()).not.toContain('Chapter III');
+
+    await user.click(screen.getByRole('button', { name: 'Next part' }));
+    expect(screen.getByRole('heading', { name: 'The next part is locked' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Open the guide…' }));
+    await user.click(screen.getByRole('button', { name: 'Keep it locked' }));
+    expect(imported).toEqual([]);
+
+    await user.click(screen.getByRole('button', { name: 'Open the guide…' }));
+    await user.click(screen.getByRole('button', { name: 'Yes, open it' }));
+    expect(await screen.findByRole('heading', { name: 'Chapter III' })).toBeInTheDocument();
+    expect(imported).toEqual(['c3']);
+    const saved = JSON.parse(store.getItem(STORAGE_KEY) as string) as CompanionState;
+    expect(Object.keys(saved.unlocked)).toEqual(['c3']);
+
+    // Only the most recently opened part can be locked, and locking it hides it at once.
+    await user.click(screen.getByRole('button', { name: 'Lock this part again' }));
+    expect(screen.queryByRole('heading', { name: 'Chapter III' })).toBeNull();
+    expect(screen.getByRole('heading', { name: 'The next part is locked' })).toBeInTheDocument();
+    const relocked = JSON.parse(store.getItem(STORAGE_KEY) as string) as CompanionState;
+    expect(relocked.unlocked).toEqual({});
+  });
+
+  it('shows nothing past the open gates', async () => {
+    render(<App store={seeded({ ...state, unlocked: { c3: 1 } })} />);
+    const later = new Set(GRAPH.chapters.filter((c) => !['c1', 'c2', 'c3'].includes(c.id)).map((c) => c.id));
+    for (const name of ALL_VIEWS) {
       await go(name);
-      const interactive = document.querySelectorAll<HTMLElement>(
-        'button, a[href], input:not([aria-hidden="true"]), textarea, select, summary',
-      );
-      expect(interactive.length).toBeGreaterThan(0);
-      for (const el of interactive) expect(el.className, el.outerHTML.slice(0, 120)).toMatch(/(^|\s)tap(\s|$)/);
-    },
-  );
+      if (name === 'guide') {
+        await userEvent.setup().click(screen.getByRole('button', { name: 'Chapter III' }));
+        await waitFor(() => expect(screen.queryByText('Loading the guide…')).toBeNull());
+      }
+      await expandAll();
+      const text = domText();
+      expect(text).not.toMatch(/(?:^|[^a-z0-9])(?:c[1-6]|e[12])\.[a-z]/);
+      // The opened part may name its own missions (the player agreed to that);
+      // nothing from a part still behind its gate may appear.
+      for (const node of GRAPH.nodes.values()) {
+        if (!later.has(node.chapter) || visibleTitles.includes(node.title) || PLACE_NAMED.has(node.id)) continue;
+        expect(text, `${name}: ${node.id}`).not.toContain(node.title);
+      }
+      for (const ch of GRAPH.chapters.filter((c) => later.has(c.id))) {
+        expect(text, `${name}: ${ch.id}`).not.toContain(ch.camp);
+        expect(text, `${name}: ${ch.id}`).not.toContain(ch.title);
+      }
+    }
+    expect(imported.filter((m) => m !== 'c3')).toEqual([]);
+  });
+
+  it('keeps an unreached step’s name off its row until tapped', async () => {
+    const user = userEvent.setup();
+    render(<App store={seeded({ ...state, unlocked: { c3: 1 } })} />);
+    await go('guide');
+    await user.click(screen.getByRole('button', { name: 'Chapter III' }));
+    await waitFor(() => expect(screen.queryByText('Loading the guide…')).toBeNull());
+    const order = screen.getByRole('region', { name: 'Recommended order' });
+    const rows = within(order).queryAllByRole('listitem');
+    const first = GRAPH.byChapter.get('c3')?.[0] as string;
+    const title = GRAPH.nodes.get(first)?.title as string;
+    for (const row of rows) expect(row.textContent).not.toContain(title);
+    const buttons = within(order).queryAllByRole('button', { name: /^Tap to show/ });
+    if (buttons.length === 0) return; // the guide has no steps yet
+    const row = (buttons[0] as HTMLElement).closest('li') as HTMLElement;
+    await user.click(buttons[0] as HTMLElement);
+    expect(row.textContent).toContain(title);
+  });
+});
+
+describe('map drawers', () => {
+  const state = stateThrough('c2.good-honest-snake-oil');
+
+  it.each([
+    ['Open in 100%', '100%'],
+    ['Open in the guide', 'Guide'],
+    ['Open in hunting', 'Hunting'],
+  ] as const)('“%s” jumps to the entry and focuses it', async (action, tab) => {
+    const user = userEvent.setup();
+    render(<App store={seeded(state)} />);
+    await go('map');
+    for (const layer of ['Collectibles', 'Trappers & fences']) {
+      const chip = screen.getByRole('button', { name: new RegExp(`^${layer}`) });
+      if (chip.getAttribute('aria-pressed') === 'false') await user.click(chip);
+    }
+    await user.click(screen.getByRole('button', { name: /^List every pin shown/ }));
+    const button = screen.getAllByRole('button', { name: action })[0] as HTMLElement;
+    const row = button.closest('li') as HTMLElement;
+    const label = row.querySelector('.font-semibold')?.textContent ?? '';
+    await user.click(button);
+
+    await waitFor(() => expect(screen.getByRole('link', { name: tab })).toHaveAttribute('aria-current', 'page'));
+    await waitFor(() => expect(document.activeElement?.tagName).toBe('LI'));
+    expect(document.activeElement?.textContent).toContain(label);
+  });
+
+  it('ticking an item in a drawer takes its pin off the map', async () => {
+    const user = userEvent.setup();
+    const store = seeded(state);
+    render(<App store={store} />);
+    await go('map');
+    await user.click(screen.getByRole('button', { name: /^List every pin shown/ }));
+    const tick = screen.getAllByRole('button', { name: /^Mark done: / })[0] as HTMLElement;
+    const name = (tick.getAttribute('aria-label') ?? '').replace('Mark done: ', '');
+    const before = screen.getByRole('button', { name: /^List every pin shown/ }).textContent;
+    await user.click(tick);
+    expect(screen.getByRole('button', { name: /^List every pin shown/ }).textContent).not.toBe(before);
+    expect(screen.queryByRole('button', { name: `Mark done: ${name}` })).toBeNull();
+  });
+});
+
+describe('mobile rules', () => {
+  it.each(ALL_VIEWS)('gives every interactive element on the %s view a 44 × 44 px target', async (name) => {
+    render(<App store={seeded(stateThrough('c2.the-spines-of-america'))} />);
+    await go(name);
+    await expandAll();
+    const interactive = document.querySelectorAll<HTMLElement>(
+      'button, a[href], input:not([aria-hidden="true"]), textarea, select, summary',
+    );
+    expect(interactive.length).toBeGreaterThan(0);
+    for (const el of interactive) expect(el.className, el.outerHTML.slice(0, 120)).toMatch(/(^|\s)tap(\s|$)/);
+  });
 
   it('never locks the document’s scroll', async () => {
     const user = userEvent.setup();
     render(<App store={seeded(stateThrough('c2.the-spines-of-america'))} />);
-    for (const name of ['next', 'route', 'audit', 'more'] as const) {
+    for (const name of ALL_VIEWS) {
       await go(name);
       const firstButton = screen.queryAllByRole('button')[0];
       if (firstButton) await user.click(firstButton);

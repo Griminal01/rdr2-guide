@@ -17,10 +17,12 @@ export function isTitleHidden(node: VisibleNode, prefs: Prefs, revealed: Readonl
 
 export interface RevealApi {
   readonly isHidden: (node: VisibleNode) => boolean;
+  /** Whether the player has tapped to show this step this session (in view or not). */
+  readonly isRevealed: (id: NodeId) => boolean;
   readonly reveal: (id: NodeId) => void;
 }
 
-export const RevealContext = createContext<RevealApi>({ isHidden: () => false, reveal: () => {} });
+export const RevealContext = createContext<RevealApi>({ isHidden: () => false, isRevealed: () => false, reveal: () => {} });
 
 export const useReveal = (): RevealApi => useContext(RevealContext);
 
