@@ -21,7 +21,7 @@ export interface PinsApi {
 
 export const PinsContext = createContext<PinsApi>({ pins: [], toggle: () => {} });
 
-export const usePins = (): PinsApi => useContext(PinsContext);
+const usePins = (): PinsApi => useContext(PinsContext);
 
 const CHECK_INDEX: ReadonlyMap<string, { item: ChecklistItem; section: ChecklistSection }> = new Map(
   SECTIONS.flatMap((section) => section.groups.flatMap((g) => g.items.map((item) => [item.id, { item, section }] as const))),
@@ -41,7 +41,7 @@ export interface ResolvedPin {
  * view (a step no longer reached, an entry whose part was locked again) is
  * counted, never named.
  */
-export function resolvePins(
+function resolvePins(
   pins: readonly PinKey[],
   view: SpoilerSafeView,
   state: CompanionState,

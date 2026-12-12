@@ -6,7 +6,7 @@ import { GRAPH } from '../data';
 import { seriesKey } from '../data/compile';
 import { STORY_CHAPTERS, type StoryChapter } from '../data/model';
 
-export const chapterOrder = (c: string): number => {
+const chapterOrder = (c: string): number => {
   const i = (STORY_CHAPTERS as readonly string[]).indexOf(c);
   if (i < 0) throw new RangeError(`Unknown chapter "${c}"`);
   return i;
@@ -28,7 +28,7 @@ export function stringsIn(value: unknown, path = '$'): { path: string; text: str
  * distinctive (short titles such as "Pouring Forth Oil" parts are compared
  * whole, never as fragments).
  */
-export function laterTitles(chapter: StoryChapter): string[] {
+function laterTitles(chapter: StoryChapter): string[] {
   const limit = chapterOrder(chapter);
   const seenSeries = new Set<string>();
   const later: string[] = [];
@@ -48,7 +48,7 @@ export function laterTitles(chapter: StoryChapter): string[] {
 }
 
 /** Node ids from chapters after `chapter`, as a pattern. */
-export function laterIdPattern(chapter: StoryChapter): RegExp | null {
+function laterIdPattern(chapter: StoryChapter): RegExp | null {
   const later = STORY_CHAPTERS.filter((c) => chapterOrder(c) > chapterOrder(chapter));
   return later.length === 0 ? null : new RegExp(`(?:^|[^a-z0-9])(?:${later.join('|')})\\.[a-z]`);
 }
@@ -57,7 +57,7 @@ export function laterIdPattern(chapter: StoryChapter): RegExp | null {
  * Camps of chapters after `chapter`: where the gang goes next is itself a
  * spoiler, so these names stay out of earlier text (and off the map).
  */
-export function laterCamps(chapter: StoryChapter): string[] {
+function laterCamps(chapter: StoryChapter): string[] {
   const limit = chapterOrder(chapter);
   const earlier = new Set(GRAPH.chapters.filter((c) => chapterOrder(c.id) <= limit).map((c) => c.camp));
   return GRAPH.chapters

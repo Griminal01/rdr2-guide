@@ -29,7 +29,7 @@ import type { CompanionState, NodeId, Prefs } from '../engine/types';
 import { parseUiPrefs, togglePin as toggle, UI_KEY, type PinKey, type UiPrefs } from './uiPrefs';
 
 /** localStorage, or an in-memory stand-in where the browser refuses it (private modes). */
-export function browserStore(): KeyValueStore {
+function browserStore(): KeyValueStore {
   try {
     const probe = '__rdr2_probe__';
     window.localStorage.setItem(probe, probe);

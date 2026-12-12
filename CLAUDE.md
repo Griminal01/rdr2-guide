@@ -246,7 +246,7 @@ Writing guides and reference data (`src/data/chapters/`, `hunting.ts`,
 
 ## Deployment
 
-`.github/workflows/deploy.yml` runs `npm run typecheck`, `npm run test` and
-`npm run build` on pull requests and on pushes to `main`, and deploys `dist/`
-to GitHub Pages only from `main`. The site is served from `/rdr2-guide/`; set
-`BASE_PATH` to build for another path.
+`.github/workflows/deploy.yml` runs `npm run typecheck`, `npm run test`,
+`npm run build` and `npm run test:e2e` on pull requests and on pushes to
+`main`, and deploys `dist/` to GitHub Pages only from `main`. The site is
+served from `/rdr2-guide/`; set `BASE_PATH` to build for another path.

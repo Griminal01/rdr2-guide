@@ -34,7 +34,7 @@ export function isFocused(focus: FocusRequest | null, view: FocusRequest['view']
 const FLASH_MS = 2600;
 
 /** Marks an element as just arrived at. A class, not an attribute: no ids reach the DOM. */
-export function flash(el: HTMLElement): void {
+function flash(el: HTMLElement): void {
   el.classList.remove('flash');
   // Restart the animation if the same element is jumped to twice in a row.
   void el.offsetWidth;

@@ -15,7 +15,7 @@ export const TABS: readonly { id: TabId; label: string; href: ViewId; views: rea
   { id: 'map', label: 'Map', href: 'map', views: ['map'] },
 ];
 
-export const GUIDE_SECTIONS: readonly { id: ViewId; label: string }[] = [
+const GUIDE_SECTIONS: readonly { id: ViewId; label: string }[] = [
   { id: 'next', label: 'Next' },
   { id: 'guide', label: 'Chapters' },
   { id: 'route', label: 'Route' },

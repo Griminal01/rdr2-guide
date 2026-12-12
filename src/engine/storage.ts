@@ -31,12 +31,12 @@ export interface KeyValueStore {
 /** Snapshot of the state as it was before the most recent import. */
 export const PREVIOUS_KEY = `${STORAGE_KEY}.previous`;
 /** Where the v1 page kept its progress (only readable on the same origin). */
-export const LEGACY_KEYS: readonly string[] = ['rdr2-route-v1'];
+const LEGACY_KEYS: readonly string[] = ['rdr2-route-v1'];
 export const legacyArchiveKey = (schema: number): string => `${STORAGE_KEY}.legacy-v${schema}`;
 export const corruptArchiveKey = (now: number): string => `${STORAGE_KEY}.unreadable-${now}`;
 
 /** Refuse absurdly large pastes before parsing them. */
-export const MAX_BACKUP_BYTES = 5 * 1024 * 1024;
+const MAX_BACKUP_BYTES = 5 * 1024 * 1024;
 
 export type LoadSource = 'fresh' | 'stored' | 'migrated' | 'recovered';
 

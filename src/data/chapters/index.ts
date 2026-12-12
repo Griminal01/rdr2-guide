@@ -106,7 +106,7 @@ export interface ResolvedGuide extends Omit<ChapterGuide, 'order'> {
 }
 
 /** Joins a guide with the route: titles and kinds come from the route, never from the guide. */
-export function resolveGuide(guide: ChapterGuide): ResolvedGuide {
+function resolveGuide(guide: ChapterGuide): ResolvedGuide {
   const chapter = GRAPH.chapters.find((c) => c.id === guide.chapter);
   const choices = new Map<string, ResolvedChoice>();
   const order = guide.order.map((entry): ResolvedEntry => {
