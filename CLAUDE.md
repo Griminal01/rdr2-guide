@@ -1,0 +1,179 @@
+# CLAUDE.md
+
+Rules for anyone (human or agent) changing this repository. They are not
+suggestions: most of them are enforced by tests in `src/test/policy.test.ts`,
+`src/engine/firewall.test.ts` and `src/App.test.tsx`, and CI will not deploy a
+build that breaks them.
+
+The app is an offline-first, mobile-first walkthrough for Red Dead Redemption 2
+that knows where the player is and shows only what they have reached.
+
+## Commands
+
+```sh
+npm ci              # install exactly what the lockfile says (Node 22, see .nvmrc)
+npm run dev         # local dev server
+npm run typecheck   # app, tests and Vite config, all strict
+npm run test        # Vitest, once
+npm run build       # production build into dist/ with the service worker
+npm run preview     # serve dist/ (at /rdr2-guide/, as on GitHub Pages)
+```
+
+Run `typecheck`, `test` and `build` before every commit. All three must pass.
+
+## 1. British English throughout
+
+- All copy, comments, identifiers we name, docs and commit messages use
+  British spelling: colour, honour, behaviour, favourite, organise, realise,
+  normalise, centre, travelling, licence (noun), grey, catalogue.
+- The only exception is **official in-game names**, which keep Rockstar's
+  spelling exactly as the game shows them. They live in `src/data/route.ts`,
+  which the spelling check skips for that reason. Do not "correct" them.
+- Third-party APIs keep their own spelling (`color` in CSS, `normalize()` on
+  strings, `behavior` in `scrollIntoView`). Wrap, don't rename.
+- Dates shown to the player are day-month-year (file names may use ISO
+  `YYYY-MM-DD` so they sort).
+
+## 2. Mobile viewport: 390–440 px
+
+- Design for 390 px wide first; nothing may break between 390 and 440 px.
+  Content is capped at `max-w-[440px]` and centred on wider screens.
+- No horizontal scrolling, ever: `document.documentElement.scrollWidth` must
+  equal `clientWidth` at 390 and 440. Long words wrap (`break-words`), tables
+  become stacked rows.
+- Respect the notch and home bar: use `env(safe-area-inset-*)` padding on
+  anything pinned to an edge.
+- Portrait only (the manifest says so). Don't build landscape-only UI.
+
+## 3. Touch targets: minimum 44 × 44 px
+
+- Every interactive element (`button`, `a`, `summary`, `input`, `select`,
+  `textarea`, `label` for a control, anything with a click handler or
+  `role="button"`) carries the `tap` utility (`min-height: 44px;
+  min-width: 44px`, defined in `src/index.css`) or is visibly larger.
+- The shared class strings in `src/components/ui.tsx` (`btn`, `btnPrimary`,
+  `btnGhost`) already include `tap`. Use them rather than hand-rolling buttons.
+- Small visuals are fine; small hit areas are not. Grow the hit area with
+  padding, not with a bigger icon.
+- Keep at least 8 px between adjacent targets.
+
+## 4. Native document scrolling: never trap the body
+
+- The page scrolls as one document. Never set `overflow: hidden`,
+  `overflow: scroll` or `position: fixed` on `html` or `body`, and never
+  toggle them from script (no scroll locks for sheets or menus).
+- No full-height scroll containers: no `h-screen`, `h-dvh`, `h-svh`,
+  `100vh` wrappers, and no `overflow-auto` / `overflow-y-scroll` regions that
+  hold the main content. Nested scrolling breaks pull-to-refresh, the browser
+  chrome collapse and "scroll to top" on iOS.
+- Sticky (`sticky top-0`) is fine for the header. Expanding content uses
+  `<details>` or in-flow sections, not modals.
+- `overflow-x: clip` on `body` is the one allowed overflow rule; it clips
+  stray decoration without creating a scroll container.
+
+## 5. Zero runtime external requests
+
+- The installed app must work in aeroplane mode from first load onwards. It
+  makes **no** network request to any host but its own origin.
+- No CDNs, web fonts from Google, analytics, remote images, `fetch`,
+  `XMLHttpRequest`, `WebSocket`, `EventSource` or `sendBeacon` in `src/`.
+  Fonts come from `@fontsource/*` packages and are bundled.
+- External URLs may appear only inside comments (for sources). Links shown to
+  the player are plain text, never live `<a href="https://…">`.
+- The service worker precaches the whole build (`vite.config.ts`). Don't add
+  `runtimeCaching`; if something isn't in the precache, it shouldn't exist.
+- New dependencies must be bundled at build time. Anything that phones home
+  at runtime is rejected.
+
+## 6. The Spoiler Firewall
+
+The player must never see anything from a part of the story they have not
+reached: not in the UI, not in search, not in recommendations, not in the DOM
+(including attributes, `aria-*`, `title`, `id`, `data-*` and hidden elements).
+
+How it works:
+
+- `src/engine/graph.ts` builds the full route DAG and `createView()` turns
+  it, plus the player's state, into a frozen `SpoilerSafeView`. The view
+  contains only nodes that are done, available or missed in chapters the
+  player has reached. Locked chapters appear only as a **count**; upcoming
+  steps in the current chapter appear only as a **count**.
+- **Only `src/state/useCompanion.ts` calls `createView()`.** Components,
+  search (`src/engine/search.ts`) and the recommender
+  (`src/engine/recommender.ts`) receive the view and nothing else.
+- UI code must not import `GRAPH`, `buildGraph`, `evaluate`, `NodeDef` or
+  `src/data/route.ts`. A policy test fails the build if it does.
+- Never render node ids, decision ids or chapter ids into the DOM. React
+  keys are fine (they never reach the DOM). If an element needs an `id` or
+  `htmlFor`, generate it with `useId()`; never build one from engine ids.
+- The next story mission's name, and anything the player has chosen to hide,
+  is **not in the DOM at all** until they tap to show it: not as hidden text,
+  not in an `aria-label`. Accessible names use the kind ("Story mission 7").
+- Decisions appear only once the mission that makes them is done. Reminders
+  appear only when their downstream step is in the view.
+- Missable warnings say how many story missions remain, never the name of a
+  mission the player cannot see yet.
+- New data needs new firewall coverage: `firewall.test.ts` sweeps every point
+  in the main story and checks the serialised view, search results and
+  recommendations for every hidden title and id. If a visible string has to
+  mention something hidden, add it to `SAFE_MENTIONS` with a reason, and get
+  it reviewed.
+
+Writing data (`src/data/annotations.ts`):
+
+- Notes, reminders and audit notes must be readable by someone who has *just*
+  reached the step they're attached to. Say what to do, not what happens.
+- Every claim cites a source in the file header. Mark anything only one
+  source supports as medium confidence in a comment.
+- Don't put spoilers in commit messages, PR titles or this file either.
+
+## Engine rules
+
+- `src/engine/` is pure TypeScript: no DOM, no React, no `localStorage`, no
+  `Date.now()`. Time comes in as a `now` argument. That keeps it testable.
+- The route is a DAG. `buildGraph` rejects cycles, unknown or forward
+  dependencies, missable deadlines that are not later story missions, and
+  reminders that are not downstream of their decision. Fix the data, don't
+  loosen the check.
+- Node ids (`c2.some-mission`) and `v1` aliases in `src/data/route.ts` are
+  **permanent**: saved progress points at them. Add new ids; never rename or
+  reuse one. If a step must go, keep its id and alias mapping.
+- Recommendation order is fixed: missable deadlines > unlocked high-value
+  interludes > decision reminders > next story mission > free time. Tiers are
+  bands (`TIER_BASE`, `TIER_SPAN`) so urgency within a tier can't jump a tier.
+  Changing the order needs a test that says why.
+
+## State and migrations
+
+- Progress lives under `localStorage['rdr2_companion_state']` (schema 4).
+  Older shapes (v1, v2, v3) are documented in `docs/legacy-state.md`.
+- Migration is **non-destructive**: the input is never mutated, a verbatim
+  copy of any legacy payload is archived (in the state and under
+  `rdr2_companion_state.legacy-vN`), unreadable data is archived before
+  starting fresh, and every import snapshots the current state so it can be
+  undone. Nothing is silently dropped: unmapped entries are reported.
+- A schema change means a new `migrateVnToVn+1` step, a fixture of the old
+  shape in `src/engine/__fixtures__/`, and a fidelity test. Never edit a
+  released step's behaviour.
+- Imports merge, they don't replace: completions are unioned, the newer
+  decision wins and conflicts are reported, counters take the maximum.
+
+## Code style
+
+- TypeScript strict, `noUncheckedIndexedAccess`. No `any`; use `unknown` and
+  narrow.
+- Tailwind v4 utilities and the theme tokens in `src/index.css` (`bg-card`,
+  `text-mute`, `border-line`, …). Use a token where one fits; no `style=`
+  colours.
+- Semantic HTML first (`button`, `details`, `fieldset`, `nav`), visible focus
+  rings, `prefers-reduced-motion` respected. Text contrast at least 4.5 : 1
+  against its background (`blood` is for fills and borders, not small text).
+- Tests sit next to the code (`*.test.ts`). UI tests use Testing Library
+  queries by role and name.
+
+## Deployment
+
+`.github/workflows/deploy.yml` runs `npm run typecheck`, `npm run test` and
+`npm run build` on pull requests and on pushes to `main`, and deploys `dist/`
+to GitHub Pages only from `main`. The site is served from `/rdr2-guide/`; set
+`BASE_PATH` to build for another path.
