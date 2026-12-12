@@ -1,0 +1,64 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-bg: #121010;
+  --color-card: #1c1917;
+  --color-card-hi: #241e1b;
+  --color-line: #332d29;
+  --color-ink: #efe9df;
+  --color-mute: #aba197;
+  --color-blood: #d01f2f;
+  --color-blood-deep: #8e1420;
+  --color-sage: #9fb98a;
+  --color-brass: #d9c48a;
+  --color-sky: #9cc0d6;
+  --font-display: 'Rye', Georgia, serif;
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+}
+
+/*
+ * Every interactive element carries `tap`: the 44 × 44 px minimum touch
+ * target. A test fails the build if one is missing.
+ */
+@utility tap {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+@layer base {
+  /* Native document scrolling only: never lock or hijack the body's scroll. */
+  html {
+    background: var(--color-bg);
+    color-scheme: dark;
+    scroll-padding-top: 72px;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    margin: 0;
+    background: var(--color-bg);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.55;
+    overflow-x: clip;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-blood);
+    outline-offset: 2px;
+  }
+  summary {
+    list-style: none;
+    cursor: pointer;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      transition: none !important;
+      animation: none !important;
+    }
+  }
+}
