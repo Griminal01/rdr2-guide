@@ -65,14 +65,14 @@ function IconButton({
       aria-label={badge ? `${label} (${badge} on)` : label}
       aria-expanded={expanded}
       onClick={onClick}
-      className={`tap relative flex items-center justify-center rounded-xl border ${
-        expanded ? 'border-brass bg-brass/15 text-brass' : 'border-line bg-card/70 text-ink'
+      className={`tap relative flex items-center justify-center rounded-lg border ${
+        expanded ? 'border-brass bg-brass/15 text-brass' : 'border-edge/60 text-ink'
       }`}
     >
       {children}
       {badge ? (
         <span
-          className="absolute -top-1 -right-1 flex size-5 items-center justify-center rounded-full bg-brass text-[11px] font-bold text-bg"
+          className="absolute -top-1 -right-1 flex size-5 items-center justify-center rounded-full bg-brass text-[12px] font-bold text-bg"
           aria-hidden="true"
         >
           {badge}
@@ -115,7 +115,7 @@ export function Header({
     >
       <div className="mx-auto max-w-[440px] px-3">
         <div className="flex items-center gap-2 pt-1.5">
-          <h1 className="min-w-0 flex-1 truncate font-display text-[22px] leading-none text-brass">RDR2 Guide</h1>
+          <h1 className="min-w-0 flex-1 truncate font-display text-[24px] leading-none tracking-[0.01em] text-brass">RDR2 Guide</h1>
           <IconButton
             label="Search and filter"
             expanded={sheet === 'filter'}
@@ -154,14 +154,14 @@ export function Header({
             aria-valuemax={100}
             aria-valuenow={Math.round(progress.ratio * 1000) / 10}
             aria-valuetext={`${percent}: ${breakdown}`}
-            className="h-2 flex-1 overflow-hidden rounded-full bg-line"
+            className="h-1.5 flex-1 overflow-hidden rounded-full bg-line"
           >
             <div
-              className="h-full rounded-full bg-brass transition-[width] duration-500"
+              className="h-full min-w-1.5 rounded-full bg-brass transition-[width] duration-500"
               style={{ width: `${progress.ratio * 100}%` }}
             />
           </div>
-          <span className="min-w-[3.5rem] text-right text-sm font-bold tabular-nums text-brass" aria-hidden="true">
+          <span className="min-w-[3.5rem] text-right text-[15px] font-semibold tabular-nums text-brass" aria-hidden="true">
             {percent}
           </span>
         </div>
@@ -207,8 +207,8 @@ export function BottomTabs({ current }: { current: ViewId }) {
               <a
                 href={`#${t.href}`}
                 aria-current={on ? 'page' : undefined}
-                className={`tap flex h-14 flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] leading-tight font-semibold ${
-                  on ? 'bg-brass/15 text-brass' : 'text-mute'
+                className={`tap relative flex h-14 flex-col items-center justify-center gap-0.5 text-[13px] leading-tight font-semibold ${
+                  on ? 'text-brass before:absolute before:inset-x-3 before:-top-1 before:h-[3px] before:rounded-b before:bg-brass' : 'text-mute'
                 }`}
               >
                 <svg
@@ -216,7 +216,7 @@ export function BottomTabs({ current }: { current: ViewId }) {
                   className="size-6"
                   fill="none"
                   stroke="currentColor"
-                  strokeWidth="1.8"
+                  strokeWidth={on ? 2.1 : 1.7}
                   strokeLinecap="round"
                   strokeLinejoin="round"
                   aria-hidden="true"
@@ -236,14 +236,14 @@ export function BottomTabs({ current }: { current: ViewId }) {
 /** Next, Chapters, Route and Audit: the four screens of the Guide tab. In the flow, not sticky. */
 export function GuideNav({ current }: { current: ViewId }) {
   return (
-    <nav aria-label="Guide sections" className="mb-4 grid grid-cols-4 gap-2 rounded-2xl border border-line bg-card p-1">
+    <nav aria-label="Guide sections" className="mb-5 grid grid-cols-4 gap-2 border-b border-line">
       {GUIDE_SECTIONS.map((s) => (
         <a
           key={s.id}
           href={`#${s.id}`}
           aria-current={current === s.id ? 'page' : undefined}
-          className={`tap flex items-center justify-center rounded-xl text-[15px] font-semibold ${
-            current === s.id ? 'bg-brass text-bg' : 'text-mute'
+          className={`tap -mb-px flex items-center justify-center border-b-[3px] text-[17px] font-semibold ${
+            current === s.id ? 'border-brass text-ink' : 'border-transparent text-mute'
           }`}
         >
           {s.label}

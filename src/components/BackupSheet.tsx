@@ -150,12 +150,12 @@ export function BackupSheet({ companion, onClose }: { companion: Companion; onCl
       )}
 
       <section aria-label="Settings" className="mt-5 border-t border-line pt-4">
-        <h3 className="mb-2 font-display text-xl">Settings</h3>
+        <h3 className="mb-2 text-[22px] leading-tight font-semibold">Settings</h3>
         <button
           type="button"
           aria-pressed={on}
           onClick={() => companion.updatePrefs({ revealMissionNames: !on })}
-          className={on ? btnPrimary : btn}
+          className={`${on ? btnPrimary : btn} w-full justify-start py-2 text-left`}
         >
           {on ? 'Next mission name: always shown' : 'Next mission name: hidden until tapped'}
         </button>
@@ -199,7 +199,7 @@ function ImportDiff({
     merge.addedCompletions + merge.addedDecisions + merge.addedChecks + merge.addedUnlocks + merge.raisedCounters.length + conflicts;
   return (
     <section aria-label="Before you restore" className="mt-3 rounded-xl border border-brass/60 bg-card-hi p-3 text-[15px]">
-      <h3 className="font-display text-xl">Before you restore</h3>
+      <h3 className="text-[22px] leading-tight font-semibold">Before you restore</h3>
       <p className="text-mute">
         A version {migration.fromSchema} backup
         {incoming.updatedAt > 0 ? `, last saved ${day(incoming.updatedAt)}` : ''}. Here is what merging it would change:

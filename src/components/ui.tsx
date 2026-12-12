@@ -1,34 +1,85 @@
 import type { ReactNode } from 'react';
 import type { RecommendationReason } from '../engine/recommender';
 
-/** Shared class strings. Every interactive element includes `tap` (44 × 44 px). */
+/**
+ * Shared class strings. Every interactive element includes `tap` (44 × 44 px).
+ * Radii follow what a thing is: controls 8 px, stamps 3 px, sheets and boxed
+ * notices 12 to 16 px. Ledger sections have no box at all.
+ */
 export const btn =
-  'tap inline-flex items-center justify-center gap-2 rounded-xl border border-line bg-card px-4 font-semibold text-ink active:bg-card-hi disabled:opacity-50';
+  'tap inline-flex items-center justify-center gap-2 rounded-lg border border-edge/70 bg-transparent px-4 font-semibold text-ink active:bg-card-hi disabled:opacity-50';
 export const btnPrimary =
-  'tap inline-flex items-center justify-center gap-2 rounded-xl border border-brass bg-brass px-4 font-semibold text-bg active:bg-brass-deep';
-export const btnGhost = 'tap inline-flex items-center justify-center rounded-xl px-3 font-semibold text-mute';
+  'tap inline-flex items-center justify-center gap-2 rounded-lg border border-brass bg-brass px-4 font-semibold text-bg active:bg-brass-deep';
+export const btnGhost = 'tap inline-flex items-center justify-center rounded-lg px-3 font-semibold text-mute';
 
+/** A sealed slip: the button that shows a name the player chose to keep hidden. */
+export const slip =
+  'tap -ml-1 inline-flex items-center gap-2 self-start rounded-md border border-dashed border-brass-deep bg-brass/[0.08] px-3 text-left font-semibold text-brass';
+
+/** The wax seal on a slip. */
+export function Seal() {
+  return <span className="size-2.5 shrink-0 rounded-full bg-crimson ring-2 ring-crimson/30" aria-hidden="true" />;
+}
+
+/** A finished entry is struck through in the ledger, not hidden. */
+export const struck = 'text-mute line-through decoration-brass-deep decoration-[1.5px]';
+
+/**
+ * A section of the ledger. Plain sections are ruled off from the one above,
+ * with no box; notices that must not be missed (alert) or that report a clear
+ * result (ok) are boxed in their colour.
+ */
 export function Card({ children, tone = 'plain' }: { children: ReactNode; tone?: 'plain' | 'alert' | 'ok' }) {
-  const border = tone === 'alert' ? 'border-blood/70' : tone === 'ok' ? 'border-emerald/70' : 'border-line';
-  return <section className={`rounded-2xl border ${border} bg-card p-4`}>{children}</section>;
+  if (tone === 'alert') {
+    return <section className="rounded-xl border border-crimson/80 bg-crimson/[0.07] p-4">{children}</section>;
+  }
+  if (tone === 'ok') {
+    return <section className="rounded-xl border border-emerald/80 bg-emerald/[0.08] p-4">{children}</section>;
+  }
+  return <section className="border-t border-line pt-5 first:border-t-0 first:pt-1">{children}</section>;
 }
 
 export function SectionTitle({ children }: { children: ReactNode }) {
-  return <h2 className="mb-3 font-display text-2xl leading-tight">{children}</h2>;
+  return <h2 className="mb-3 text-[26px] leading-tight font-semibold tracking-[-0.01em] text-ink">{children}</h2>;
 }
 
+/** Why something is recommended, as a small printed stamp. */
 const REASON: Record<RecommendationReason, { label: string; className: string }> = {
-  missable: { label: 'Missable', className: 'bg-blood text-white' },
-  'high-value': { label: 'High value', className: 'bg-brass text-bg' },
-  decision: { label: 'Your choice', className: 'bg-sky text-bg' },
-  story: { label: 'Story', className: 'bg-ink text-bg' },
-  side: { label: 'Free time', className: 'bg-line text-ink' },
+  missable: { label: 'Missable', className: 'border-crimson bg-crimson text-ink' },
+  'high-value': { label: 'High value', className: 'border-brass text-brass' },
+  decision: { label: 'Your choice', className: 'border-sky text-sky' },
+  story: { label: 'Story', className: 'border-ink/70 text-ink' },
+  side: { label: 'Free time', className: 'border-edge text-mute' },
 };
+
+const stamp = 'inline-flex items-center rounded-[3px] border px-1.5 text-[13px] leading-5 font-semibold not-italic';
 
 export function ReasonChip({ reason }: { reason: RecommendationReason }) {
   const r = REASON[reason];
-  return <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${r.className}`}>{r.label}</span>;
+  return <span className={`${stamp} ${r.className}`}>{r.label}</span>;
 }
+
+/** The tick in a ledger box, drawn rather than set. */
+export function TickMark() {
+  return (
+    <svg viewBox="0 0 24 24" className="size-7" aria-hidden="true">
+      <path
+        d="M4.5 12.8c1.6 1.2 3 2.7 4.3 4.6C11.4 12.2 14.8 8 19.8 4.6"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+/** The box itself: empty is an outline, ticked is brass ink. */
+export const tickBox = (done: boolean) =>
+  `tap relative flex size-11 shrink-0 items-center justify-center self-start rounded-md border-2 ${
+    done ? 'border-brass bg-brass/15 text-brass' : 'border-edge bg-transparent'
+  }`;
 
 /** A square tick for reference items (checklist entries, detours, satchels). */
 export function CheckButton({ done, label, onToggle }: { done: boolean; label: string; onToggle: () => void }) {
@@ -38,15 +89,9 @@ export function CheckButton({ done, label, onToggle }: { done: boolean; label: s
       aria-pressed={done}
       aria-label={`${done ? 'Mark not done' : 'Mark done'}: ${label}`}
       onClick={onToggle}
-      className={`tap relative flex size-11 shrink-0 items-center justify-center self-start rounded-xl border-2 ${
-        done ? 'border-emerald bg-emerald' : 'border-[#5b524c] bg-transparent'
-      }`}
+      className={tickBox(done)}
     >
-      {done && (
-        <svg viewBox="0 0 24 24" className="size-6" aria-hidden="true">
-          <path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" />
-        </svg>
-      )}
+      {done && <TickMark />}
     </button>
   );
 }
@@ -90,13 +135,13 @@ export function Disclosure({
 export function Chip({ children, tone = 'plain' }: { children: ReactNode; tone?: 'plain' | 'alert' | 'ok' | 'brass' }) {
   const c =
     tone === 'alert'
-      ? 'bg-blood text-white'
+      ? 'border-crimson bg-crimson text-ink'
       : tone === 'ok'
-        ? 'bg-emerald text-bg'
+        ? 'border-emerald-ink/80 text-emerald-ink'
         : tone === 'brass'
-          ? 'bg-brass text-bg'
-          : 'bg-line text-ink';
-  return <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${c}`}>{children}</span>;
+          ? 'border-brass text-brass'
+          : 'border-edge text-paper';
+  return <span className={`${stamp} ${c}`}>{children}</span>;
 }
 
 /** Plural helper: `plural(3, 'pelt')` is "3 pelts". */

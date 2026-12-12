@@ -152,14 +152,14 @@ export function PinnedStrip({
         type="button"
         aria-expanded={open}
         onClick={() => onOpen(!open)}
-        className="tap flex w-full items-center gap-2 rounded-lg px-1 text-left text-sm font-semibold text-ink"
+        className="tap flex w-full items-center gap-2 rounded-lg px-1 text-left text-[15px] font-semibold text-ink"
       >
         <span className="text-brass">
           <PinIcon filled={pins.length > 0} />
         </span>
         <span className="flex-1">Pinned goals</span>
         <span className="tabular-nums text-mute">
-          {pins.length === 0 ? 'None yet' : `${active} active · ${pins.length}/${MAX_PINS}`}
+          {pins.length === 0 ? 'None yet' : active === 0 ? 'All done' : `${active} to do`}
         </span>
         <svg viewBox="0 0 12 12" className={`size-3 shrink-0 text-mute ${open ? 'rotate-90' : ''}`} aria-hidden="true">
           <path d="M4 2l4 4-4 4" fill="none" stroke="currentColor" strokeWidth="2" />
@@ -179,16 +179,15 @@ export function PinnedStrip({
                   <button
                     type="button"
                     onClick={() => jump(p.request)}
-                    className="tap flex min-w-0 flex-1 items-center gap-2 rounded-xl border border-line bg-card/80 px-3 text-left"
+                    className="tap flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-line bg-card/80 px-3 text-left"
                   >
                     <span
                       className={`size-2.5 shrink-0 rounded-full ${p.done ? 'bg-emerald' : 'bg-brass'}`}
                       aria-hidden="true"
                     />
                     <span className="flex min-w-0 flex-col leading-tight">
-                      <span className="truncate text-[11px] font-bold tracking-wide text-mute uppercase">
-                        {p.kind}
-                        {p.done ? ' · Done' : ''}
+                      <span className="truncate text-[14px] text-mute italic">
+                        {p.done ? `${p.kind}, done` : p.kind}
                       </span>
                       <span className={`truncate text-[15px] ${p.done ? 'text-mute line-through' : 'font-semibold'}`}>
                         {p.label}

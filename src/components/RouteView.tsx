@@ -36,7 +36,7 @@ export function RouteView({ view, actions }: { view: SpoilerSafeView; actions: S
   const shown = view.nodes.filter((n) => keepNode(filters, n) || nodePin(n.id) === jumped);
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-2">
       <ActiveFilters hiddenCount={view.nodes.length - shown.length} />
       {view.chapters.map((ch) => {
         const all = shown.filter((n) => n.chapter === ch.id);
@@ -44,7 +44,7 @@ export function RouteView({ view, actions }: { view: SpoilerSafeView; actions: S
         const steps = tucked > 0 ? all.filter((n) => !folded.has(n.id)) : all;
         const isOpen = openChapters.has(ch.id);
         return (
-          <section key={ch.id} className="rounded-2xl border border-line bg-card">
+          <section key={ch.id} className="border-t border-line first:border-t-0">
             <button
               type="button"
               aria-expanded={isOpen}
@@ -56,27 +56,32 @@ export function RouteView({ view, actions }: { view: SpoilerSafeView; actions: S
                   return next;
                 })
               }
-              className="tap flex w-full flex-wrap items-baseline gap-x-3 px-4 py-3 text-left"
+              className="tap flex w-full items-center gap-3 py-3 text-left"
             >
-              <b className="font-display text-xl font-normal">{ch.title}</b>
-              <span className="text-sm text-mute">{ch.camp}</span>
-              <em
-                className={`ml-auto text-sm font-bold not-italic ${
-                  ch.isCurrent ? 'rounded-full bg-brass px-2 text-bg' : 'text-emerald-ink'
+              <span className="flex min-w-0 flex-1 flex-col">
+                <b className="font-display text-[24px] leading-tight font-normal">{ch.title}</b>
+                <span className="text-[15px] text-mute italic">Camp at {ch.camp}</span>
+              </span>
+              <span
+                className={`shrink-0 rounded-[3px] border px-1.5 text-[14px] leading-6 font-semibold ${
+                  ch.isCurrent ? 'border-brass text-brass' : ch.complete ? 'border-emerald-ink/70 text-emerald-ink' : 'border-edge text-mute'
                 }`}
               >
                 {ch.complete ? 'Done' : ch.isCurrent ? 'You are here' : 'In progress'}
-              </em>
+              </span>
+              <svg viewBox="0 0 12 12" className={`size-3 shrink-0 text-mute ${isOpen ? 'rotate-90' : ''}`} aria-hidden="true">
+                <path d="M4 2l4 4-4 4" fill="none" stroke="currentColor" strokeWidth="2" />
+              </svg>
             </button>
             {isOpen && (
               <>
                 {tucked > 0 && (
-                  <div className="px-2 pb-1">
+                  <div className="pb-1">
                     <button
                       type="button"
                       aria-expanded={false}
                       onClick={() => setUnfolded((s) => new Set(s).add(ch.id))}
-                      className="tap flex w-full items-center gap-2 rounded-xl border border-dashed border-line px-3 text-left text-sm font-semibold text-mute"
+                      className="tap flex w-full items-center gap-2 rounded-lg border border-dashed border-edge/60 px-3 text-left text-[15px] font-semibold text-paper"
                     >
                       <svg viewBox="0 0 12 12" className="size-3 shrink-0" aria-hidden="true">
                         <path d="M4 2l4 4-4 4" fill="none" stroke="currentColor" strokeWidth="2" />
@@ -86,16 +91,16 @@ export function RouteView({ view, actions }: { view: SpoilerSafeView; actions: S
                   </div>
                 )}
                 {steps.length > 0 ? (
-                  <ol className="flex flex-col gap-1 px-2 pb-2">
+                  <ol className="flex flex-col pb-2">
                     {steps.map((n) => (
                       <StepRow key={n.id} node={n} actions={actions} jumpable />
                     ))}
                   </ol>
                 ) : tucked === 0 ? (
-                  <p className="px-4 pb-3 text-sm text-mute">Nothing here matches your filters.</p>
+                  <p className="pb-3 text-[15px] text-mute">Nothing here matches your filters.</p>
                 ) : null}
                 {ch.upcomingCount > 0 && (
-                  <p className="px-4 pb-4 text-sm text-mute">
+                  <p className="pb-4 text-[15px] text-mute italic">
                     {ch.upcomingCount} more {ch.upcomingCount === 1 ? 'step' : 'steps'} in this chapter unlock as you go.
                   </p>
                 )}
@@ -105,8 +110,8 @@ export function RouteView({ view, actions }: { view: SpoilerSafeView; actions: S
         );
       })}
       {view.lockedChapters > 0 && (
-        <div className="rounded-2xl border border-dashed border-line p-4 text-mute">
-          <b className="block font-display text-xl font-normal text-ink">Next chapter</b>
+        <div className="mt-2 rounded-xl border border-dashed border-edge/60 p-4 text-mute">
+          <b className="block text-[20px] font-semibold text-ink">Next chapter</b>
           Unlocks when you finish this chapter’s story missions. Nothing from it is shown or searchable until then.
         </div>
       )}

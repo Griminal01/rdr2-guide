@@ -248,6 +248,30 @@ Writing guides and reference data (`src/data/chapters/`, `hunting.ts`,
 - Tests sit next to the code (`*.test.ts`). UI tests use Testing Library
   queries by role and name.
 
+## Look and feel
+
+A ledger read by lamplight: dark baize green, cream ink, brass.
+
+- Two typefaces, both bundled. Ultra (`font-display`) is the wood-type face,
+  kept for the wordmark, chapter titles and the headline on the Next
+  screen's handbill. Newsreader (`font-sans`) sets everything else, section
+  titles included.
+- Colour carries meaning, so don't spend it on decoration: brass is what to
+  act on next, crimson is what will be lost, sky is the player's own choice,
+  sage is cleared. Text uses the `-ink` shades (`crimson-ink`,
+  `emerald-ink`); `crimson`, `emerald` and `blood` are for borders and fills.
+- Sections are ruled off (`Card`), not boxed. Only warnings, the all-clear
+  and the handbill get a frame.
+- Labels are sentence case, often italic: no all-caps eyebrows, and no meta
+  joined with middle dots (use commas). Status marks are `Chip` stamps.
+- Ticks are hand-drawn brass marks (`TickMark`); finished steps are struck
+  through (`struck`). Hidden names sit behind a sealed slip (`slip`, `Seal`).
+- One moment of motion: the handbill settles in (`bill-in`). Nothing else
+  animates on its own.
+- A label that follows a chapter title must not begin with I or V: the DOM
+  sweep reads the text run together, and "Chapter II" + "In…" spells a later
+  chapter.
+
 ## Deployment
 
 `.github/workflows/deploy.yml` runs `npm run typecheck`, `npm run test`,

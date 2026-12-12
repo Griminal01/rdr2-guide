@@ -20,7 +20,7 @@ import { useGuides } from '../state/useLazy';
 import { isFocused, useFocus, useFocusTarget } from './focus';
 import { useReveal } from './reveal';
 import { TickButton, type StepActions } from './StepRow';
-import { btn, btnPrimary, Card, CheckButton, Chip, Disclosure, plural, SectionTitle } from './ui';
+import { btn, btnPrimary, Card, CheckButton, Chip, Disclosure, plural, Seal, SectionTitle, slip, struck } from './ui';
 
 /**
  * The chapter guides. Chapter II is open from the start; every later part
@@ -58,8 +58,8 @@ export function GuideView({ companion, actions }: { companion: Companion; action
             type="button"
             aria-pressed={current === id}
             onClick={() => setSelected(id)}
-            className={`tap rounded-xl border px-3 text-[15px] font-semibold ${
-              current === id ? 'border-brass bg-brass text-bg' : 'border-line bg-card text-ink'
+            className={`tap rounded-lg border px-3 text-[16px] font-semibold ${
+              current === id ? 'border-brass bg-brass text-bg' : 'border-edge/70 text-ink'
             }`}
           >
             {gateLabel(id, true)}
@@ -70,8 +70,8 @@ export function GuideView({ companion, actions }: { companion: Companion; action
             type="button"
             aria-pressed={current === 'gate'}
             onClick={() => setSelected('gate')}
-            className={`tap inline-flex items-center gap-2 rounded-xl border border-dashed px-3 text-[15px] font-semibold ${
-              current === 'gate' ? 'border-brass bg-card-hi text-ink' : 'border-[#5b524c] text-mute'
+            className={`tap inline-flex items-center gap-2 rounded-lg border border-dashed px-3 text-[16px] font-semibold ${
+              current === 'gate' ? 'border-brass bg-card-hi text-ink' : 'border-edge text-mute'
             }`}
           >
             <LockIcon />
@@ -136,7 +136,7 @@ function GateCard({ gate, reached, onOpen }: { gate: GuideChapterId; reached: bo
   return (
     <Card tone="alert">
       <SectionTitle>{reached ? `${gateLabel(gate, true)} is locked` : 'The next part is locked'}</SectionTitle>
-      <p className="text-[15px] text-[#d8cfc4]">
+      <p className="text-[15px] text-paper">
         This part of the guide stays locked so nothing in it can spoil your game. Opening it shows its mission names, tips,
         choices, detours and map pins.
       </p>
@@ -148,8 +148,8 @@ function GateCard({ gate, reached, onOpen }: { gate: GuideChapterId; reached: bo
           </button>
         </>
       ) : confirming ? (
-        <div className="mt-3 rounded-xl border border-blood/70 p-3">
-          <p className="font-semibold text-[#f0cfc5]">
+        <div className="mt-3 rounded-lg border border-crimson/80 bg-crimson/[0.07] p-3">
+          <p className="font-semibold text-crimson-ink">
             Your progress does not reach this part yet. Opening it now will show story details you have not seen. Open it
             anyway?
           </p>
@@ -210,14 +210,15 @@ function GuideBody({
   return (
     <>
       <Card>
-        <SectionTitle>{guide.title}</SectionTitle>
-        {(reached || opened) && guide.camp && <p className="-mt-2 mb-2 text-mute">Camp: {guide.camp}</p>}
-        <p className="text-[15px] text-[#d8cfc4]">{guide.intro}</p>
-        <p className="mt-2 text-sm font-semibold text-mute">
-          {done} of {plural(steps.length, 'route step')} done · {extrasDone} of {plural(extras.length, 'extra')} ticked
+        <h2 className="font-display text-[30px] leading-none">{guide.title}</h2>
+        {(reached || opened) && guide.camp && <p className="mt-1 mb-3 text-mute italic">Camp at {guide.camp}</p>}
+        <p className="text-paper">{guide.intro}</p>
+        <p className="mt-3 text-[15px] text-mute">
+          <b className="font-semibold text-ink tabular-nums">{done}</b> of {plural(steps.length, 'route step')} done,{' '}
+          <b className="font-semibold text-ink tabular-nums">{extrasDone}</b> of {plural(extras.length, 'extra')} ticked
         </p>
         {!reached && (
-          <p className="mt-2 text-sm text-[#e4d6ad]">
+          <p className="mt-2 text-sm text-paper">
             You have not reached this part yet. Step names stay hidden until you tap to show them.
           </p>
         )}
@@ -229,7 +230,7 @@ function GuideBody({
       </Card>
 
       <section aria-label="Recommended order">
-        <h2 className="mb-2 font-display text-2xl">Recommended order</h2>
+        <h2 className="mb-2 text-[24px] leading-tight font-semibold">Recommended order</h2>
         <ol className="flex flex-col gap-2">
           {guide.order.map((entry) =>
             entry.type === 'step' ? (
@@ -305,38 +306,41 @@ function GuideStepRow({
     <li
       ref={ref}
       tabIndex={-1}
-      className={`flex gap-3 rounded-xl p-2 ${step.kind === 'main' ? 'bg-card-hi' : 'bg-card'}`}
+      className="flex gap-3 border-b border-line/70 px-1 py-3 last:border-b-0"
     >
       {node ? <TickButton node={node} actions={actions} /> : <span className="size-11 shrink-0" aria-hidden="true" />}
       <div className="flex min-w-0 flex-1 flex-col gap-1 break-words">
-        <span className="flex flex-wrap items-center gap-2 text-xs font-bold tracking-wide text-mute uppercase">
+        <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[15px] text-mute italic">
           {label}
-          {node?.status === 'missed' && <span className="text-crimson-ink">Missed</span>}
-          {!node && <span>Not reached yet</span>}
-          {node?.value === 'high' && !done && <span className="text-brass">High value</span>}
+          {node?.status === 'missed' && <Chip tone="alert">Missed</Chip>}
+          {!node && <Chip>Not reached yet</Chip>}
+          {node?.value === 'high' && !done && <Chip tone="brass">High value</Chip>}
         </span>
         {hidden ? (
           <button
             type="button"
             onClick={() => reveal(step.node)}
-            className="tap -ml-1 self-start rounded-lg border border-dashed border-[#8a5a4f] px-3 text-left font-semibold text-[#f0cfc5]"
+            className={slip}
           >
+            <Seal />
             {step.kind === 'grave' ? 'Tap to show who' : 'Tap to show this step'}
           </button>
         ) : (
           <>
-            <span className={done ? 'text-mute line-through decoration-[#6d6058]' : 'font-semibold'}>
+            <span
+              className={`${step.kind === 'main' ? 'text-[19px] font-semibold' : 'text-[17px] font-medium'} leading-snug ${done ? struck : ''}`}
+            >
               {step.kind === 'grave' ? 'Pay respects: ' : ''}
               {step.title}
             </span>
-            {missable && <p className="text-sm font-semibold text-crimson-ink">{missable}</p>}
+            {missable && <p className="text-[15px] font-semibold text-crimson-ink">{missable}</p>}
             {node?.reminders.map((r) => (
-              <p key={r.decision + r.option} className="text-sm text-sky">
+              <p key={r.decision + r.option} className="text-[15px] text-sky">
                 {r.text}
               </p>
             ))}
             {reminders.map((r) => (
-              <p key={r.choice + r.text} className="text-sm text-sky">
+              <p key={r.choice + r.text} className="text-[15px] text-sky">
                 {r.text}
               </p>
             ))}
@@ -352,8 +356,8 @@ function GuideStepRow({
 
 function Detail({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="text-[15px] text-[#d8cfc4]">
-      <h3 className="text-xs font-bold tracking-wide text-mute uppercase">{label}</h3>
+    <div className="text-[15px] text-paper">
+      <h3 className="text-[15px] font-semibold text-mute italic">{label}</h3>
       {children}
     </div>
   );
@@ -431,9 +435,9 @@ function StepDetails({
         </Detail>
       )}
       {missables.length > 0 && (
-        <div className="rounded-xl border border-blood/70 p-3 text-[15px]">
-          <h3 className="text-xs font-bold tracking-wide text-crimson-ink uppercase">Gone for good if you skip it</h3>
-          <ul className="list-disc pl-5 text-[#f3d6cf]">
+        <div className="rounded-lg border border-crimson/80 bg-crimson/[0.07] p-3 text-[15px]">
+          <h3 className="font-semibold text-crimson-ink">Gone for good if you skip it</h3>
+          <ul className="list-disc pl-5 text-paper">
             {missables.map((m, i) => (
               <li key={i}>{m}</li>
             ))}
@@ -488,10 +492,10 @@ function ChoiceBlock({
   };
 
   return (
-    <fieldset className="rounded-xl border border-line p-3">
-      <legend className="px-1 text-sm font-semibold">{done ? choice.prompt : 'A choice in this step'}</legend>
+    <fieldset className="rounded-lg border border-line p-3">
+      <legend className="px-1 text-[15px] font-semibold">{done ? choice.prompt : 'A choice in this step'}</legend>
       {advice ? (
-        <div className="flex flex-col gap-1 text-[15px] text-[#d8cfc4]">
+        <div className="flex flex-col gap-1 text-[15px] text-paper">
           {!done && <p className="font-semibold text-ink">{choice.prompt}</p>}
           <p>
             <b className="text-sage">Best: {best?.label ?? choice.best}.</b> {choice.why}
@@ -518,8 +522,8 @@ function ChoiceBlock({
                 type="button"
                 aria-pressed={recorded === o.id}
                 onClick={() => record(recorded === o.id ? null : o.id)}
-                className={`tap rounded-xl border px-3 text-sm font-semibold ${
-                  recorded === o.id ? 'border-sky bg-sky text-bg' : 'border-line bg-card'
+                className={`tap rounded-lg border px-3 text-[15px] font-semibold ${
+                  recorded === o.id ? 'border-sky bg-sky text-bg' : 'border-edge/70'
                 }`}
               >
                 {o.label}
@@ -566,8 +570,8 @@ function ExtraRow({
     <Tag ref={ref} tabIndex={-1} className={`flex gap-3 ${className}`}>
       <CheckButton done={done} label={label} onToggle={onToggle} />
       <div className="flex min-w-0 flex-1 flex-col gap-1 break-words">
-        <span className="text-xs font-bold tracking-wide uppercase">{kicker}</span>
-        <span className={done ? 'text-mute line-through decoration-[#6d6058]' : 'font-semibold'}>{title}</span>
+        <span className="text-[15px] italic">{kicker}</span>
+        <span className={`text-[17px] leading-snug ${done ? struck : 'font-semibold'}`}>{title}</span>
         {children}
         <Disclosure label="Details" open={expanded} onToggle={setExpanded}>
           {details}
@@ -584,14 +588,14 @@ function InterludeRow({ entry, chapter, companion }: { entry: Interlude; chapter
     <ExtraRow
       checkId={id}
       label={`Stop and do this: ${entry.title}`}
-      kicker={<span className="text-brass">Stop &amp; do this</span>}
+      kicker={<span className="text-brass">Stop and do this</span>}
       title={entry.title}
       done={done}
       onToggle={() => companion.check(id, !done)}
-      className="rounded-xl border border-dashed border-brass/50 p-2"
+      className="my-1 rounded-lg border border-dashed border-brass/60 bg-brass/[0.05] p-2"
       details={
         <>
-          <ol className="list-decimal pl-5 text-[15px] text-[#d8cfc4]">
+          <ol className="list-decimal pl-5 text-[15px] text-paper">
             {entry.steps.map((s, i) => (
               <li key={i}>{s}</li>
             ))}
@@ -600,7 +604,7 @@ function InterludeRow({ entry, chapter, companion }: { entry: Interlude; chapter
         </>
       }
     >
-      <p className="text-sm text-[#d8cfc4]">{entry.why}</p>
+      <p className="text-sm text-paper">{entry.why}</p>
     </ExtraRow>
   );
 }

@@ -3,7 +3,7 @@
 An offline-first, mobile-first walkthrough for Red Dead Redemption 2 that knows
 where you are in the story and shows only what you have reached.
 
-<img src="docs/screenshot-next.png" alt="The Guide tab at 390 px: the frosted header with the overall progress bar and two pinned goals, the Next, Chapters, Route and Audit switcher, a recommended next story mission with its name hidden until tapped, and the five tabs along the bottom." width="320">
+<img src="docs/screenshot-next.png" alt="The Guide tab at 390 px on its dark green ledger: the wood-type title, the overall progress bar and a pinned goal under the header, the Next, Chapters, Route and Audit index tabs, a framed handbill headed Next in the story with the mission name hidden behind a sealed slip until tapped and a Mark done button, the steps that come after it ruled off below, and the five tabs along the bottom." width="320">
 
 - **Built for one hand.** A sticky, frosted header with a live overall
   progress bar and up to three pinned goals (tap one to jump to it), and five

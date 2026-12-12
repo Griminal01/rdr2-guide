@@ -16,7 +16,7 @@ export function catchUpParts(view: SpoilerSafeView): number[] {
 }
 
 const chip = (on: boolean) =>
-  `tap inline-flex items-center justify-center rounded-xl border px-3 text-[15px] font-semibold ${
+  `tap inline-flex items-center justify-center rounded-lg border px-3 text-[16px] font-semibold ${
     on ? 'border-brass bg-brass/15 text-brass' : 'border-line text-mute'
   }`;
 
@@ -39,7 +39,7 @@ export function CatchUp({ companion, headingLevel = 3 }: { companion: Companion;
     const ticked = view.doneSteps - done.from;
     return (
       <section aria-labelledby={headingId}>
-        <Heading id={headingId} className="mb-2 font-display text-xl">
+        <Heading id={headingId} className="mb-2 text-[22px] leading-tight font-semibold">
           Caught up
         </Heading>
         <div className="rounded-xl border border-emerald/70 p-3 text-[15px]" role="status">
@@ -69,10 +69,10 @@ export function CatchUp({ companion, headingLevel = 3 }: { companion: Companion;
 
   return (
     <section aria-labelledby={headingId}>
-      <Heading id={headingId} className="mb-2 font-display text-xl">
+      <Heading id={headingId} className="mb-2 text-[22px] leading-tight font-semibold">
         Already playing?
       </Heading>
-      <p className="text-[15px] text-[#d8cfc4]">
+      <p className="text-[15px] text-paper">
         Pick the part of the story you are in now, and every story mission before it is ticked for you. Part numbers
         follow the game’s chapter numbers.
       </p>

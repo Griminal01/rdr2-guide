@@ -1,33 +1,61 @@
 @import 'tailwindcss';
 
 /*
- * Obsidian and brass. Fills and borders may use any token; small text keeps a
- * 4.5 : 1 contrast, so crimson and emerald have lighter `-ink` partners for
- * text and the deep tones are for fills only.
+ * The banker's lamp: a ledger read under a green glass shade. Baize-green
+ * night for the page, ledger cream for the writing, brass for anything you
+ * act on. Colour always means something: brass = act, crimson = will be lost,
+ * sky = a choice you made, sage = cleared. Small text keeps a 4.5 : 1
+ * contrast, so crimson and sage have lighter `-ink` partners for text and the
+ * deep tones are for fills and borders only.
  */
 @theme {
-  --color-bg: #0e0c0b;
-  --color-card: #181412;
-  --color-card-hi: #221c19;
-  --color-line: #2f2723;
-  --color-ink: #efe7da;
-  --color-mute: #ab9f92;
-  /* Accent: buttons, progress, focus rings. */
-  --color-brass: #cfa054;
-  --color-brass-deep: #8a6630;
-  /* Missable: fills and borders only. */
-  --color-crimson: #b83232;
-  --color-crimson-ink: #f0a49a;
-  /* Clear / done: fills and borders only. */
-  --color-emerald: #3d8f5d;
-  --color-emerald-ink: #8fd3a8;
+  --color-bg: #0f1a16;
+  --color-card: #15231e;
+  --color-card-hi: #1c2d27;
+  --color-line: #2d4038;
+  /* Strong enough (3 : 1) for the edge of a control, such as an empty tick box. */
+  --color-edge: #6c7d70;
+  --color-ink: #f0e6cc;
+  /* Secondary writing: details under a step, descriptions. */
+  --color-paper: #d6ccb2;
+  --color-mute: #a9a48e;
+  /* Act: buttons, progress, focus rings, ticks. */
+  --color-brass: #d9aa5c;
+  --color-brass-deep: #9c7535;
+  /* Will be lost: fills and borders only, text uses crimson-ink. */
+  --color-crimson: #b2402f;
+  --color-crimson-ink: #f4a593;
+  /* Cleared: fills and borders only, text uses emerald-ink. */
+  --color-emerald: #4f7d58;
+  --color-emerald-ink: #a9d49a;
+  /* A choice the player made, and links within the page. */
+  --color-sky: #a8c8dc;
   /* Older names, kept so every screen picks up the palette. */
-  --color-blood: #b83232;
-  --color-blood-deep: #7c2020;
-  --color-sage: #8fd3a8;
-  --color-sky: #9cc0d6;
-  --font-display: 'Rye', Georgia, serif;
-  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+  --color-blood: #b2402f;
+  --color-blood-deep: #7d241d;
+  --color-sage: #a9d49a;
+  /* Ultra: 19th-century wood type, for the few things that are announced. */
+  --font-display: 'Ultra', 'Rockwell', Georgia, serif;
+  /* Newsreader: a newspaper text face drawn for screens, for everything else. */
+  --font-sans: 'Newsreader', 'Iowan Old Style', Georgia, serif;
+}
+
+/* Latin only: every name in the guide is Latin-1. Bundled, never fetched elsewhere. */
+@font-face {
+  font-family: 'Newsreader';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 800;
+  src: url('../node_modules/@fontsource-variable/newsreader/files/newsreader-latin-wght-normal.woff2')
+    format('woff2-variations');
+}
+@font-face {
+  font-family: 'Newsreader';
+  font-style: italic;
+  font-display: swap;
+  font-weight: 200 800;
+  src: url('../node_modules/@fontsource-variable/newsreader/files/newsreader-latin-wght-italic.woff2')
+    format('woff2-variations');
 }
 
 /*
@@ -54,8 +82,10 @@
     background: var(--color-bg);
     color: var(--color-ink);
     font-family: var(--font-sans);
-    font-size: 16px;
-    line-height: 1.55;
+    font-size: 17px;
+    line-height: 1.5;
+    font-variant-numeric: lining-nums;
+    -webkit-font-smoothing: antialiased;
     overflow-x: clip;
   }
   :focus-visible {
@@ -88,7 +118,7 @@
   0%,
   60% {
     box-shadow: 0 0 0 3px var(--color-brass);
-    background-color: rgb(207 160 84 / 0.14);
+    background-color: rgb(217 170 92 / 0.14);
   }
   100% {
     box-shadow: 0 0 0 3px transparent;
@@ -109,4 +139,19 @@
 }
 @utility sheet-in {
   animation: sheet-in 180ms ease-out;
+}
+
+/*
+ * The handbill on the Next screen is set down when it changes, so ticking a
+ * step shows that the next one has taken its place. The one entrance on the
+ * page; reduced motion turns it off with every other animation.
+ */
+@keyframes bill-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) rotate(-0.4deg);
+  }
+}
+@utility bill-in {
+  animation: bill-in 260ms cubic-bezier(0.2, 0.7, 0.2, 1);
 }

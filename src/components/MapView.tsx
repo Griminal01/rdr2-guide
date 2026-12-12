@@ -616,7 +616,7 @@ export function MapView({
       {drawer.length > 0 && (
         <Card>
           <div className="mb-2 flex items-start justify-between gap-2">
-            <h2 className="font-display text-xl leading-tight">
+            <h2 className="text-[22px] leading-tight font-semibold">
               {drawer.length === 1 ? pinLabel(drawer[0] as MapPin) : `${drawer.length} pins${drawerPlace ? ` near ${drawerPlace}` : ''}`}
             </h2>
             <button type="button" className={btn} onClick={() => setUi((u) => ({ ...u, selected: null }))}>
@@ -642,7 +642,7 @@ export function MapView({
       )}
 
       <Card>
-        <h2 className="mb-2 font-display text-xl">Layers</h2>
+        <h2 className="mb-2 text-[24px] leading-tight font-semibold">Layers</h2>
         <div className="flex flex-wrap gap-2">
           {PIN_LAYERS.map((l) => {
             const on = layerSet.has(l.id);
@@ -652,7 +652,7 @@ export function MapView({
                 type="button"
                 aria-pressed={on}
                 onClick={() => toggleLayer(l.id)}
-                className={`tap inline-flex items-center gap-2 rounded-xl border px-3 text-sm font-semibold ${
+                className={`tap inline-flex items-center gap-2 rounded-lg border px-3 text-[15px] font-semibold ${
                   on ? 'border-ink/40 bg-card-hi text-ink' : 'border-line text-mute'
                 }`}
               >
@@ -714,7 +714,7 @@ function RouteBundler({
   const total = bundles.reduce((n, b) => n + b.count, 0);
   return (
     <Card>
-      <h2 className="font-display text-xl">Route bundler</h2>
+      <h2 className="text-[24px] leading-tight font-semibold">Route bundler</h2>
       <p className="mb-2 text-sm text-mute">
         {total === 0
           ? 'Nothing left to do in the parts you have opened. Well ridden.'
@@ -725,7 +725,7 @@ function RouteBundler({
           const isOpen = open.has(b.region);
           const busiest = b.places[0];
           return (
-            <li key={b.region} className="rounded-xl border border-line bg-card-hi">
+            <li key={b.region} className="rounded-lg border border-line bg-card">
               <button
                 type="button"
                 aria-expanded={isOpen}
@@ -743,17 +743,17 @@ function RouteBundler({
                   <b className="font-semibold">{REGION_NAME[b.region]}</b>
                   <span className="truncate text-sm text-mute">
                     {plural(b.places.length, 'stop')}
-                    {busiest ? ` · busiest: ${busiest.place} (${busiest.pins.length})` : ''}
+                    {busiest ? `, most at ${busiest.place} (${busiest.pins.length})` : ''}
                   </span>
                 </span>
-                <span className="rounded-full bg-brass px-2 text-sm font-bold tabular-nums text-bg">{b.count}</span>
+                <span className="rounded-[3px] bg-brass px-1.5 text-[15px] font-semibold tabular-nums text-bg">{b.count}</span>
               </button>
               {isOpen && (
                 <div className="flex flex-col gap-3 px-3 pb-3">
                   {b.places.map((pl) => (
                     <section key={pl.place} aria-label={pl.place}>
                       <div className="flex items-center gap-2">
-                        <h3 className="min-w-0 flex-1 text-xs font-bold tracking-wide break-words text-mute uppercase">
+                        <h3 className="min-w-0 flex-1 text-[16px] font-semibold break-words text-paper">
                           {pl.place} <span className="tabular-nums">({pl.pins.length})</span>
                         </h3>
                         <button
@@ -803,7 +803,7 @@ function PinList({
           if (group.length === 0) return null;
           return (
             <section key={l.id} aria-label={l.label}>
-              <h3 className="mt-2 mb-1 text-xs font-bold tracking-wide text-mute uppercase">{l.label}</h3>
+              <h3 className="mt-2 mb-1 text-[16px] font-semibold text-paper">{l.label}</h3>
               <ul className="flex flex-col gap-3">
                 {group.map((pin) => (
                   <PinRow key={pin.key} pin={pin} label={pinLabel(pin)} companion={companion} actions={actions} />
@@ -844,7 +844,7 @@ function PinRow({
         </span>
       )}
       <div className="flex min-w-0 flex-1 flex-col break-words">
-        <span className="text-xs font-bold tracking-wide text-mute uppercase">{LAYER_LABEL[pin.layer]}</span>
+        <span className="text-[15px] text-mute italic">{LAYER_LABEL[pin.layer]}</span>
         <span className="font-semibold">{label}</span>
         <span className="text-sm text-mute">{pin.sub}</span>
         <button

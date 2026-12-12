@@ -34,15 +34,16 @@ export function ChallengesView({ companion }: { companion: Companion }) {
     <div className="flex flex-col gap-4">
       <Card>
         <SectionTitle>Challenges</SectionTitle>
-        <p className="-mt-2 text-[15px] text-[#d8cfc4]">{SECTION.summary}</p>
-        <div className="mt-3 flex flex-wrap items-center gap-2">
+        <p className="-mt-2 text-[15px] text-paper">{SECTION.summary}</p>
+        <div className="mt-3 flex flex-wrap items-baseline gap-x-3 gap-y-1">
           <Chip tone="ok">Counts for 100%</Chip>
-          <span className="text-sm font-bold tabular-nums text-mute">
-            {done} / {total} ranks · {plural(finished, 'category', 'categories')} finished
-            {later > 0 && ` · ${later} open later`}
+          <span className="text-[15px] text-mute">
+            <b className="font-semibold text-ink tabular-nums">{done}</b> of {total} ranks done,{' '}
+            {plural(finished, 'category', 'categories')} finished
+            {later > 0 && `, ${later} open later`}
           </span>
         </div>
-        <div className="mt-2 h-2 overflow-hidden rounded-full bg-line" aria-hidden="true">
+        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-line" aria-hidden="true">
           <i className="block h-full bg-brass" style={{ width: `${total ? (done / total) * 100 : 0}%` }} />
         </div>
         <p className="mt-2 text-sm text-mute">{SECTION.for100Note}</p>
@@ -79,7 +80,7 @@ function CategoryCard({ group, companion }: { group: ChecklistGroup; companion: 
   return (
     <Card tone={done === group.items.length ? 'ok' : 'plain'}>
       <div className="flex items-baseline gap-2">
-        <h2 className="flex-1 font-display text-2xl leading-tight">{group.title}</h2>
+        <h2 className="flex-1 text-[24px] leading-tight font-semibold">{group.title}</h2>
         <span className="text-sm font-bold tabular-nums text-mute">
           {done} / {group.items.length}
         </span>
@@ -95,7 +96,7 @@ function CategoryCard({ group, companion }: { group: ChecklistGroup; companion: 
       {active ? (
         showActive && (
           <section aria-label={`Active rank: ${active.name}`} className="mt-3">
-            <h3 className="mb-1 text-xs font-bold tracking-wide text-brass uppercase">Active rank</h3>
+            <h3 className="mb-1 text-[15px] font-semibold text-brass italic">The rank that counts now</h3>
             <ul className="flex flex-col gap-3">
               <ItemRow item={active} companion={companion} view="challenges" />
             </ul>

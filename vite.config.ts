@@ -75,8 +75,8 @@ export default defineConfig({
         display: 'standalone',
         display_override: ['standalone'],
         orientation: 'portrait',
-        theme_color: '#0e0c0b',
-        background_color: '#0e0c0b',
+        theme_color: '#0f1a16',
+        background_color: '#0f1a16',
         categories: ['games', 'utilities'],
         icons: [
           { src: 'pwa-192.png', sizes: '192x192', type: 'image/png' },

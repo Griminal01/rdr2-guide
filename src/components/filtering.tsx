@@ -24,9 +24,9 @@ export function ActiveFilters({ hiddenCount }: { hiddenCount: number }) {
     filters.kinds.length > 0 ? filters.kinds.map((k) => KIND_LABEL[k]).join(', ') : null,
   ].filter((p): p is string => p !== null);
   return (
-    <div className="flex flex-wrap items-center gap-x-2 rounded-2xl border border-brass/50 bg-card px-3 py-1" role="status">
+    <div className="flex flex-wrap items-center gap-x-2 rounded-lg border border-brass/50 bg-card px-3 py-1" role="status">
       <span className="min-w-0 flex-1 py-2 text-sm break-words">
-        <b className="font-semibold text-brass">Filtered:</b> {parts.join(' · ')}
+        <b className="font-semibold text-brass">Filtered:</b> {parts.join(', ')}
         {hiddenCount > 0 && <span className="text-mute"> ({hiddenCount} hidden)</span>}
       </span>
       <button type="button" className={`${btnGhost} text-sm`} onClick={openSheet}>

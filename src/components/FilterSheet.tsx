@@ -96,7 +96,7 @@ export function FilterSheet({
     });
 
   const chip = (on: boolean) =>
-    `tap inline-flex items-center rounded-xl border px-3 text-sm font-semibold ${
+    `tap inline-flex items-center rounded-lg border px-3 text-[15px] font-semibold ${
       on ? 'border-brass bg-brass/15 text-brass' : 'border-line text-mute'
     }`;
 
@@ -111,7 +111,7 @@ export function FilterSheet({
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Mission, stranger, card, challenge…"
           enterKeyHint="search"
-          className="tap rounded-xl border border-line bg-bg px-4 text-base text-ink placeholder:text-mute"
+          className="tap rounded-lg border border-edge/70 bg-bg px-4 text-[17px] text-ink placeholder:text-mute"
         />
       </label>
 
@@ -126,9 +126,9 @@ export function FilterSheet({
                 <button
                   type="button"
                   onClick={() => onPick(h.request)}
-                  className="tap flex w-full flex-col justify-center rounded-xl border border-line bg-card-hi px-3 py-1.5 text-left"
+                  className="tap flex w-full flex-col justify-center rounded-lg border border-line bg-card-hi px-3 py-1.5 text-left"
                 >
-                  <span className="text-[11px] font-bold tracking-wide text-mute uppercase">{h.kind}</span>
+                  <span className="text-[14px] text-mute italic">{h.kind}</span>
                   <span className="font-semibold break-words">{h.label}</span>
                 </button>
               </li>
@@ -139,7 +139,7 @@ export function FilterSheet({
 
       <fieldset className="mt-5 border-t border-line pt-4">
         <legend className="sr-only">Filters</legend>
-        <h3 className="font-display text-xl">Filters</h3>
+        <h3 className="text-[22px] leading-tight font-semibold">Filters</h3>
         <p className="mb-3 text-sm text-mute">Narrow the Route, 100% and Challenges lists.</p>
         <div className="flex flex-wrap gap-2">
           <button
@@ -159,7 +159,7 @@ export function FilterSheet({
             Missables only
           </button>
         </div>
-        <h4 className="mt-4 mb-2 text-xs font-bold tracking-wide text-mute uppercase">Route steps</h4>
+        <h4 className="mt-4 mb-2 text-[16px] font-semibold text-paper">Route steps</h4>
         <div className="flex flex-wrap gap-2">
           {NODE_KINDS.map((k) => (
             <button

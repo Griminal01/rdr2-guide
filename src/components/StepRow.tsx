@@ -4,6 +4,7 @@ import { accessibleName, kindLabel, NodeTitle, useReveal } from './reveal';
 import { DecisionPicker } from './DecisionPicker';
 import { useFocusTarget } from './focus';
 import { nodePin, PinButton } from './pins';
+import { Chip, struck, tickBox, TickMark } from './ui';
 
 export interface StepActions {
   readonly setDone: (id: string, done: boolean) => void;
@@ -19,15 +20,9 @@ export function TickButton({ node, actions }: { node: VisibleNode; actions: Step
       aria-pressed={done}
       aria-label={`${done ? 'Mark not done' : 'Mark done'}: ${accessibleName(node, isHidden(node))}`}
       onClick={() => actions.setDone(node.id, !done)}
-      className={`tap relative flex size-11 shrink-0 items-center justify-center self-start rounded-xl border-2 ${
-        done ? 'border-emerald bg-emerald' : 'border-[#5b524c] bg-transparent'
-      }`}
+      className={tickBox(done)}
     >
-      {done && (
-        <svg viewBox="0 0 24 24" className="size-6" aria-hidden="true">
-          <path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" />
-        </svg>
-      )}
+      {done && <TickMark />}
     </button>
   );
 }
@@ -47,25 +42,27 @@ export function StepRow({ node, actions, jumpable = false }: { node: VisibleNode
     <li
       ref={jumpable ? ref : undefined}
       tabIndex={jumpable ? -1 : undefined}
-      className={`flex gap-3 rounded-xl p-2 ${node.kind === 'main' ? 'bg-card-hi' : ''}`}
+      className="flex gap-3 border-b border-line/70 px-1 py-3 last:border-b-0"
     >
       <TickButton node={node} actions={actions} />
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="text-xs font-bold tracking-wide text-mute uppercase">
+        <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[15px] text-mute italic">
           {kindLabel(node)}
-          {missed && <span className="ml-2 text-crimson-ink">Missed</span>}
-          {node.value === 'high' && !done && <span className="ml-2 text-brass">High value</span>}
+          {missed && <Chip tone="alert">Missed</Chip>}
+          {node.value === 'high' && !done && <Chip tone="brass">High value</Chip>}
         </span>
         <NodeTitle
           node={node}
-          className={done ? 'text-mute line-through decoration-[#6d6058]' : missed ? 'text-mute' : 'font-medium'}
+          className={`${node.kind === 'main' ? 'text-[19px] font-semibold' : 'text-[17px] font-medium'} leading-snug ${
+            done ? struck : missed ? 'text-mute' : ''
+          }`}
         />
-        {node.wait && node.status === 'available' && <p className="text-sm text-mute">Before it: {node.wait}</p>}
-        {missable && <p className="text-sm font-semibold text-crimson-ink">{missable}</p>}
-        {node.missable && !done && <p className="text-sm text-mute">{node.missable.note}</p>}
-        {node.valueNote && !done && <p className="text-sm text-[#e4d6ad]">{node.valueNote}</p>}
+        {node.wait && node.status === 'available' && <p className="text-[15px] text-mute">Before it: {node.wait}</p>}
+        {missable && <p className="text-[15px] font-semibold text-crimson-ink">{missable}</p>}
+        {node.missable && !done && <p className="text-[15px] text-mute">{node.missable.note}</p>}
+        {node.valueNote && !done && <p className="text-[15px] text-paper">{node.valueNote}</p>}
         {node.reminders.map((r) => (
-          <p key={r.decision + r.option} className="text-sm text-sky">
+          <p key={r.decision + r.option} className="text-[15px] text-sky">
             {r.text}
           </p>
         ))}

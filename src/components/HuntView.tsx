@@ -97,7 +97,7 @@ function KeepAlerts({ companion }: { companion: Companion }) {
     return (
       <Card tone="ok">
         <SectionTitle>Do not sell</SectionTitle>
-        <p className="text-[15px] text-[#d8cfc4]">
+        <p className="text-[15px] text-paper">
           No uncrafted talisman or trinket you can see needs jewellery or valuables right now. Sell freely.
         </p>
       </Card>
@@ -106,18 +106,18 @@ function KeepAlerts({ companion }: { companion: Companion }) {
   return (
     <Card tone="alert">
       <SectionTitle>Do not sell</SectionTitle>
-      <p className="-mt-2 mb-3 text-[15px] text-[#f3d6cf]">
+      <p className="-mt-2 mb-3 text-[15px] text-paper">
         The Fence will buy these, but you need them to craft. Keep at least this many.
       </p>
-      <ul className="flex flex-col gap-2">
+      <ul className="flex flex-col">
         {alerts.map((a) => (
-          <li key={a.item} className="rounded-xl border border-blood/50 p-3">
+          <li key={a.item} className="border-t border-crimson/35 py-3 last:pb-0">
             <div className="flex flex-wrap items-baseline justify-between gap-x-3">
               <b className="font-semibold">{a.item}</b>
-              <span className="font-bold tabular-nums text-crimson-ink">Keep {a.count}</span>
+              <span className="font-semibold tabular-nums text-crimson-ink">Keep {a.count}</span>
             </div>
-            <p className="text-sm text-mute">For: {a.recipes.join(', ')}</p>
-            {a.note && <p className="text-sm text-[#d8cfc4]">{a.note}</p>}
+            <p className="text-[15px] text-mute italic">For the {a.recipes.join(', ')}</p>
+            {a.note && <p className="text-[15px] text-paper">{a.note}</p>}
           </li>
         ))}
       </ul>
@@ -167,9 +167,10 @@ function PeltsNeeded({ companion }: { companion: Companion }) {
                     </span>
                   </div>
                   <span className="text-sm text-mute">
-                    {r.size ? `${SIZE_LABEL[r.size]} · ` : ''}For: {r.satchels.join(', ')}
+                    {r.size ? `${SIZE_LABEL[r.size]}, for ` : 'For '}
+                    {r.satchels.join(', ')}
                   </span>
-                  {animal && <span className="text-sm text-[#d8cfc4]">{animal.where}</span>}
+                  {animal && <span className="text-sm text-paper">{animal.where}</span>}
                   {animal && <MapButton animal={animal} />}
                 </li>
               );
@@ -224,11 +225,11 @@ function SatchelRow({ satchel, companion }: { satchel: Satchel; companion: Compa
     <li className="flex gap-3">
       <CheckButton done={crafted} label={`Crafted: ${satchel.name}`} onToggle={() => companion.check(id, !crafted)} />
       <div className="flex min-w-0 flex-1 flex-col gap-1 break-words">
-        <span className={crafted ? 'text-mute line-through decoration-[#6d6058]' : 'font-semibold'}>{satchel.name}</span>
-        <span className="text-sm text-[#d8cfc4]">{satchel.effect}</span>
+        <span className={crafted ? 'text-mute line-through decoration-brass-deep' : 'font-semibold'}>{satchel.name}</span>
+        <span className="text-sm text-paper">{satchel.effect}</span>
         <span className="text-sm font-semibold text-mute">
           {crafted ? 'Crafted' : `${have} of ${plural(need, 'pelt')} set aside`}
-          {prereqs.length > 0 && ` · ${prereqsDone} of ${prereqs.length} other satchels crafted`}
+          {prereqs.length > 0 && `, ${prereqsDone} of ${prereqs.length} other satchels crafted`}
         </span>
         {!crafted && (
           <Disclosure label="Pelts" open={open} onToggle={setOpen}>
@@ -268,10 +269,10 @@ function TrinketRow({ recipe, companion }: { recipe: TrinketRecipe; companion: C
       <CheckButton done={crafted} label={`Crafted: ${recipe.name}`} onToggle={() => companion.check(id, !crafted)} />
       <div className="flex min-w-0 flex-1 flex-col gap-1 break-words">
         <span className="flex flex-wrap items-center gap-2">
-          <span className={crafted ? 'text-mute line-through decoration-[#6d6058]' : 'font-semibold'}>{recipe.name}</span>
+          <span className={crafted ? 'text-mute line-through decoration-brass-deep' : 'font-semibold'}>{recipe.name}</span>
           <Chip tone={recipe.kind === 'talisman' ? 'brass' : 'plain'}>{recipe.kind === 'talisman' ? 'Talisman' : 'Trinket'}</Chip>
         </span>
-        <span className="text-sm text-[#d8cfc4]">{recipe.effect}</span>
+        <span className="text-sm text-paper">{recipe.effect}</span>
         {!crafted && keep.length > 0 && (
           <span className="text-sm font-semibold text-crimson-ink">
             Do not sell: {keep.map((i) => `${i.count} × ${i.item}`).join(', ')}
@@ -313,8 +314,8 @@ function List({ title, items, tone = 'plain' }: { title: string; items: readonly
   if (items.length === 0) return null;
   return (
     <div>
-      <h4 className={`text-xs font-bold tracking-wide uppercase ${tone === 'alert' ? 'text-crimson-ink' : 'text-mute'}`}>{title}</h4>
-      <ul className="list-disc pl-5 text-[15px] text-[#d8cfc4]">
+      <h4 className={`text-[15px] font-semibold italic ${tone === 'alert' ? 'text-crimson-ink' : 'text-mute'}`}>{title}</h4>
+      <ul className="list-disc pl-5 text-[15px] text-paper">
         {items.map((it, i) => (
           <li key={i}>{it}</li>
         ))}
@@ -334,8 +335,8 @@ function CleanKill() {
       </p>
       <ul className="flex flex-col gap-4">
         {CLEAN_KILL.map((row) => (
-          <li key={row.size} className="rounded-xl border border-line p-3">
-            <h3 className="font-display text-lg leading-tight">{row.label}</h3>
+          <li key={row.size} className="border-t border-line pt-3 first:border-t-0 first:pt-0">
+            <h3 className="text-[19px] leading-tight font-semibold">{row.label}</h3>
             <p className="text-sm text-mute">For example: {row.examples.join(', ')}</p>
             <div className="mt-2 flex flex-col gap-2">
               <List
@@ -376,7 +377,7 @@ function AnimalRow({ animal }: { animal: Animal }) {
         <b className="font-semibold">{animal.name}</b>
         <Chip>{SIZE_LABEL[animal.size]}</Chip>
       </span>
-      <span className="text-[15px] text-[#d8cfc4]">{animal.where}</span>
+      <span className="text-[15px] text-paper">{animal.where}</span>
       {(animal.tips ?? []).map((t, i) => (
         <span key={i} className="text-sm text-mute">
           {t}

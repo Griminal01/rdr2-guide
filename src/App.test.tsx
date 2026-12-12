@@ -519,7 +519,7 @@ describe('pinned goals', () => {
     for (const b of pins.slice(0, 3)) await user.click(b);
     expect(screen.getAllByRole('button', { name: /^Pin goal: .*\(all 3 pins in use\)$/ })[0]).toBeDisabled();
     const strip = screen.getByRole('button', { name: /^Pinned goals/ });
-    expect(strip).toHaveTextContent('3 active · 3/3');
+    expect(strip).toHaveTextContent('3 to do');
     unmount();
 
     render(<App store={store} />);

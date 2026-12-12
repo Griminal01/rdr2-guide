@@ -156,7 +156,7 @@ function Official({
           return (
             <li key={e.id} className="flex flex-col">
               <b className="font-semibold">{e.title}</b>
-              <span className="text-[15px] text-[#d8cfc4]">{e.requirement}</span>
+              <span className="text-[15px] text-paper">{e.requirement}</span>
               <span className="text-sm text-mute">
                 {section
                   ? `${doneCount(items, state)} of ${allItems(section)} ticked ${section.id === 'challenges' ? 'on the Challenges tab' : 'below'}${
@@ -201,7 +201,7 @@ function SectionCard({ section, companion }: { section: ChecklistSection; compan
   return (
     <Card>
       <div className="flex flex-col gap-1">
-        <h2 className="font-display text-2xl leading-tight">{section.title}</h2>
+        <h2 className="text-[24px] leading-tight font-semibold">{section.title}</h2>
         <span className="flex flex-wrap items-center gap-2">
           <Chip tone={f.tone}>{f.label}</Chip>
           <span className="text-sm font-bold tabular-nums text-mute">
@@ -211,7 +211,7 @@ function SectionCard({ section, companion }: { section: ChecklistSection; compan
         <div className="mt-1 h-2 overflow-hidden rounded-full bg-line" aria-hidden="true">
           <i className="block h-full bg-brass" style={{ width: `${items.length ? (done / items.length) * 100 : 0}%` }} />
         </div>
-        <p className="text-[15px] text-[#d8cfc4]">{section.summary}</p>
+        <p className="text-[15px] text-paper">{section.summary}</p>
         <p className="text-sm text-mute">{section.for100Note}</p>
         {later > 0 && <p className="text-sm text-mute">{plural(later, 'more entry', 'more entries')} unlock later.</p>}
       </div>
@@ -226,7 +226,7 @@ function SectionCard({ section, companion }: { section: ChecklistSection; compan
           return (
             <section key={g.id} aria-label={showTitle ? g.title : section.title} className="mt-2">
               {showTitle && (
-                <h3 className="text-sm font-bold tracking-wide text-mute uppercase">
+                <h3 className="text-[17px] font-semibold text-paper">
                   {g.title}{' '}
                   <span className="tabular-nums">
                     ({doneCount(groupItems, state)}/{groupItems.length})
@@ -264,18 +264,18 @@ export function ItemRow({
     <li ref={ref} tabIndex={-1} className="flex gap-3">
       <CheckButton done={done} label={item.name} onToggle={() => companion.check(item.id, !done)} />
       <div className="flex min-w-0 flex-1 flex-col gap-0.5 break-words">
-        <span className={done ? 'text-mute line-through decoration-[#6d6058]' : 'font-semibold'}>{item.name}</span>
-        <span className="text-[15px] text-[#d8cfc4]">{item.detail}</span>
+        <span className={done ? 'text-mute line-through decoration-brass-deep' : 'font-semibold'}>{item.name}</span>
+        <span className="text-[15px] text-paper">{item.detail}</span>
         {item.missable && !done && <span className="text-sm font-semibold text-crimson-ink">Missable: {item.missable}</span>}
         {(item.synergy ?? []).map((s, i) => (
           <span key={i} className="text-sm text-sky">
             Also: {s}
           </span>
         ))}
-        {item.reward && <span className="text-sm text-[#e4d6ad]">Reward: {item.reward}</span>}
+        {item.reward && <span className="text-sm text-paper">Reward: {item.reward}</span>}
         {(item.tips?.length ?? 0) > 0 && (
           <Disclosure label="Tips" open={tips} onToggle={setTips}>
-            <ul className="list-disc pl-5 text-[15px] text-[#d8cfc4]">
+            <ul className="list-disc pl-5 text-[15px] text-paper">
               {(item.tips ?? []).map((t, i) => (
                 <li key={i}>{t}</li>
               ))}

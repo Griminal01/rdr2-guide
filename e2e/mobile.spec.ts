@@ -13,12 +13,15 @@ import { V3_BACKUP } from '../src/engine/__fixtures__/legacy-backups';
 const STORAGE_KEY = 'rdr2_companion_state';
 const VIEWS = ['next', 'guide', 'route', 'audit', 'complete', 'hunt', 'challenges', 'map'] as const;
 
-/** Everything up to and including a mid-Chapter II story mission done. */
-function midChapterTwo(): string {
-  const cut = GRAPH.position.get('c2.the-spines-of-america') as number;
+/** Everything up to and including the given story mission done. */
+function through(mainId: string): string {
+  const cut = GRAPH.position.get(mainId) as number;
   const completed = Object.fromEntries(GRAPH.order.slice(0, cut + 1).map((id) => [id, 1765540000000]));
   return JSON.stringify({ ...createEmptyState(1765540000000), completed });
 }
+const midChapterTwo = (): string => through('c2.the-spines-of-america');
+/** Far enough in that every tab, the Audit included, is taller than the screen. */
+const midChapterThree = (): string => through('c3.a-short-walk-in-a-pretty-town');
 
 async function seed(page: Page, value: string | null): Promise<void> {
   await page.addInitScript(
@@ -123,7 +126,7 @@ test.describe('every tab at 412 × 915', () => {
         const url = r.url();
         if (!url.startsWith(origin) && !url.startsWith('data:') && !url.startsWith('blob:')) foreign.push(url);
       });
-      await seed(page, midChapterTwo());
+      await seed(page, midChapterThree());
       await open(page, view);
 
       await expectNoHorizontalOverflow(page, view);
