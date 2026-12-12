@@ -59,7 +59,7 @@ export function GuideView({ companion, actions }: { companion: Companion; action
             aria-pressed={current === id}
             onClick={() => setSelected(id)}
             className={`tap rounded-xl border px-3 text-[15px] font-semibold ${
-              current === id ? 'border-blood bg-blood-deep text-white' : 'border-line bg-card text-ink'
+              current === id ? 'border-brass bg-brass text-bg' : 'border-line bg-card text-ink'
             }`}
           >
             {gateLabel(id, true)}
@@ -71,7 +71,7 @@ export function GuideView({ companion, actions }: { companion: Companion; action
             aria-pressed={current === 'gate'}
             onClick={() => setSelected('gate')}
             className={`tap inline-flex items-center gap-2 rounded-xl border border-dashed px-3 text-[15px] font-semibold ${
-              current === 'gate' ? 'border-blood bg-card-hi text-ink' : 'border-[#5b524c] text-mute'
+              current === 'gate' ? 'border-brass bg-card-hi text-ink' : 'border-[#5b524c] text-mute'
             }`}
           >
             <LockIcon />
@@ -311,7 +311,7 @@ function GuideStepRow({
       <div className="flex min-w-0 flex-1 flex-col gap-1 break-words">
         <span className="flex flex-wrap items-center gap-2 text-xs font-bold tracking-wide text-mute uppercase">
           {label}
-          {node?.status === 'missed' && <span className="text-[#f0a49a]">Missed</span>}
+          {node?.status === 'missed' && <span className="text-crimson-ink">Missed</span>}
           {!node && <span>Not reached yet</span>}
           {node?.value === 'high' && !done && <span className="text-brass">High value</span>}
         </span>
@@ -329,7 +329,7 @@ function GuideStepRow({
               {step.kind === 'grave' ? 'Pay respects: ' : ''}
               {step.title}
             </span>
-            {missable && <p className="text-sm font-semibold text-[#f0a49a]">{missable}</p>}
+            {missable && <p className="text-sm font-semibold text-crimson-ink">{missable}</p>}
             {node?.reminders.map((r) => (
               <p key={r.decision + r.option} className="text-sm text-sky">
                 {r.text}
@@ -369,7 +369,7 @@ function MapLink({ spot }: { spot: Spot }) {
     >
       <svg viewBox="0 0 16 16" className="size-4" aria-hidden="true">
         <path d="M8 1.5a4.5 4.5 0 0 0-4.5 4.5c0 3.4 4.5 8.5 4.5 8.5s4.5-5.1 4.5-8.5A4.5 4.5 0 0 0 8 1.5z" fill="currentColor" />
-        <circle cx="8" cy="6" r="1.7" fill="#121010" />
+        <circle cx="8" cy="6" r="1.7" fill="#0e0c0b" />
       </svg>
       Show on map
     </button>
@@ -432,7 +432,7 @@ function StepDetails({
       )}
       {missables.length > 0 && (
         <div className="rounded-xl border border-blood/70 p-3 text-[15px]">
-          <h3 className="text-xs font-bold tracking-wide text-[#f0a49a] uppercase">Gone for good if you skip it</h3>
+          <h3 className="text-xs font-bold tracking-wide text-crimson-ink uppercase">Gone for good if you skip it</h3>
           <ul className="list-disc pl-5 text-[#f3d6cf]">
             {missables.map((m, i) => (
               <li key={i}>{m}</li>
@@ -639,7 +639,7 @@ function CompanionRow({
       }
     >
       <p className="text-sm text-mute">When: {activity.when}</p>
-      {activity.missable && !done && <p className="text-sm font-semibold text-[#f0a49a]">Missable: {activity.missable}</p>}
+      {activity.missable && !done && <p className="text-sm font-semibold text-crimson-ink">Missable: {activity.missable}</p>}
     </ExtraRow>
   );
 }
@@ -666,7 +666,7 @@ function RequestRow({ request, chapter, companion }: { request: CampRequest; cha
         </>
       }
     >
-      {request.missable && !done && <p className="text-sm font-semibold text-[#f0a49a]">Missable: {request.missable}</p>}
+      {request.missable && !done && <p className="text-sm font-semibold text-crimson-ink">Missable: {request.missable}</p>}
     </ExtraRow>
   );
 }

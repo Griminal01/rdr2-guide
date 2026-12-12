@@ -141,6 +141,13 @@ describe('createView', () => {
     expect(view.chapters[0]?.upcomingCount).toBe(4);
   });
 
+  it('counts every step and every done step, naming none beyond the view', () => {
+    const view = createView(g, done('a.m1'));
+    expect(view.totalSteps).toBe(g.order.length);
+    expect(view.doneSteps).toBe(1);
+    expect(createView(g, createEmptyState(1)).doneSteps).toBe(0);
+  });
+
   it('counts unrevealed missables due in a chapter without naming them', () => {
     const view = createView(g, done('a.m1'));
     expect(view.chapters[0]?.hiddenMissables).toBe(1);

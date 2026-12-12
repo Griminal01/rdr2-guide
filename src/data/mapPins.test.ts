@@ -4,6 +4,7 @@ import { GUIDE_CHAPTERS, loadGuide } from './chapters';
 import { SECTIONS, loadMemorialSites } from './completion';
 import { ANIMALS } from './hunting';
 import {
+  bundleByRegion,
   DEFAULT_LAYERS,
   PIN_LAYERS,
   checklistPins,
@@ -27,6 +28,8 @@ const pin = (over: Partial<MapPin> & Pick<MapPin, 'target'>): MapPin => ({
   sub: '',
   x: 0,
   y: 0,
+  region: 'new-hanover',
+  place: 'Valentine',
   unlock: 'c2',
   ...over,
 });
@@ -115,5 +118,64 @@ describe('pins built from the data', () => {
     expect(pins.every((p) => p.target.kind === 'pelt' && p.target.animal === first.id)).toBe(true);
     expect(pins.length).toBe(first.spots.length);
     expect(peltPins(new Map())).toEqual([]);
+  });
+});
+
+describe('bundleByRegion', () => {
+  const check = (id: string) => ({ kind: 'check' as const, id, section: 'cigarette-cards' });
+
+  it('groups tasks by region, busiest region and place first', () => {
+    const bundles = bundleByRegion([
+      pin({ target: check('a'), region: 'lemoyne', place: 'Saint Denis' }),
+      pin({ target: check('b'), region: 'new-hanover', place: 'Valentine' }),
+      pin({ target: check('c'), region: 'new-hanover', place: 'Emerald Ranch' }),
+      pin({ target: check('d'), region: 'new-hanover', place: 'Valentine' }),
+    ]);
+    expect(bundles.map((b) => [b.region, b.count])).toEqual([
+      ['new-hanover', 3],
+      ['lemoyne', 1],
+    ]);
+    expect(bundles[0]?.places.map((p) => [p.place, p.pins.length])).toEqual([
+      ['Valentine', 2],
+      ['Emerald Ranch', 1],
+    ]);
+  });
+
+  it('leaves services out and counts a pelt once per place', () => {
+    const bundles = bundleByRegion([
+      pin({ layer: 'service', target: { kind: 'service', id: 's' } }),
+      pin({ layer: 'pelt', key: 'pelt:deer:0', target: { kind: 'pelt', animal: 'deer' } }),
+      pin({ layer: 'pelt', key: 'pelt:deer:1', target: { kind: 'pelt', animal: 'deer' } }),
+    ]);
+    expect(bundles).toHaveLength(1);
+    expect(bundles[0]?.count).toBe(1);
+  });
+
+  it('never names a place it is told to keep quiet, such as a later camp', () => {
+    const bundles = bundleByRegion([pin({ target: check('a'), region: 'lemoyne', place: 'Secret Camp' })], (p) => p !== 'Secret Camp');
+    expect(bundles[0]?.places.map((p) => p.place)).toEqual(['Elsewhere in Lemoyne']);
+    expect(JSON.stringify(bundles.map((b) => b.places.map((p) => p.place)))).not.toContain('Secret Camp');
+  });
+
+  it('names no gated camp with the real labels, at the start of the game', () => {
+    const names = new Set(mapLabels({}).map((p) => p.name));
+    const pins = checklistPins(SECTIONS);
+    const shown = bundleByRegion(pins, (p) => names.has(p)).flatMap((b) => b.places.map((p) => p.place));
+    for (const ch of GRAPH.chapters.filter((c) => !['c1', 'c2'].includes(c.id))) {
+      if (names.has(ch.camp)) continue;
+      expect(shown, ch.id).not.toContain(ch.camp);
+    }
+  });
+
+  it('files a nudged pin under the region it really lies in', () => {
+    const ram = checklistPins(SECTIONS).find((p) => p.key === 'check:legendary-animals.ram');
+    expect(ram?.region).toBe('ambarino');
+    for (const p of checklistPins(SECTIONS)) {
+      expect(PLACES.find((pl) => pl.name === p.place)?.region, p.key).toBe(p.region);
+    }
+  });
+
+  it('never shows more than the map: it bundles only what it is given', () => {
+    expect(bundleByRegion([])).toEqual([]);
   });
 });

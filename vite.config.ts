@@ -54,11 +54,14 @@ export default defineConfig({
     tailwindcss(),
     gatedChunks(),
     VitePWA({
-      // We register the service worker ourselves (src/pwa/UpdatePrompt.tsx) so
-      // that an update never reloads the page underneath the player.
-      registerType: 'prompt',
+      // A new version takes over as soon as it has downloaded. Progress is saved
+      // on every change, so the reload that follows never loses anything. The
+      // service worker is registered from src/pwa/OfflineReady.tsx, which also
+      // says once that the app works offline.
+      registerType: 'autoUpdate',
       injectRegister: false,
-      includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
+      // The precache globs below already pick up the icons.
+      includeManifestIcons: false,
       manifest: {
         id: './',
         name: 'RDR2 State-Aware Walkthrough',
@@ -70,9 +73,10 @@ export default defineConfig({
         start_url: './',
         scope: './',
         display: 'standalone',
+        display_override: ['standalone'],
         orientation: 'portrait',
-        theme_color: '#121010',
-        background_color: '#121010',
+        theme_color: '#0e0c0b',
+        background_color: '#0e0c0b',
         categories: ['games', 'utilities'],
         icons: [
           { src: 'pwa-192.png', sizes: '192x192', type: 'image/png' },
@@ -81,11 +85,18 @@ export default defineConfig({
         ],
       },
       workbox: {
-        // Everything the app needs ships in the precache: no runtime CDN, no
-        // runtime caching rules for third-party hosts, ever.
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2,webmanifest}'],
+        // Everything the app needs ships in the precache, lazily loaded guide
+        // chunks, fonts and icons included (the plugin adds the manifest
+        // itself): no runtime CDN, no runtime caching rules for third-party
+        // hosts, ever. Source maps stay out (debugging only).
+        globPatterns: ['**/*.{js,css,html,svg,png,ico,woff,woff2}'],
+        globIgnores: ['**/*.map'],
+        // The largest chunk is well under this; the limit is a tripwire, not a goal.
+        maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
+        clientsClaim: true,
+        skipWaiting: true,
       },
       devOptions: { enabled: false },
     }),

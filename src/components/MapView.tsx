@@ -5,6 +5,7 @@ import { peltsByAnimal } from '../data/huntingProgress';
 import {
   DEFAULT_LAYERS,
   PIN_LAYERS,
+  bundleByRegion,
   checklistPins,
   guidePins,
   mapLabels,
@@ -13,6 +14,7 @@ import {
   visiblePins,
   type MapPin,
   type PinLayer,
+  type RegionBundle,
 } from '../data/mapPins';
 import {
   LAKES,
@@ -274,7 +276,9 @@ function destination(pin: MapPin): { request: FocusRequest; label: string } {
     case 'check':
       return t.chapter
         ? { request: { view: 'guide', chapter: t.chapter, key: t.id }, label: 'Open in the guide' }
-        : { request: { view: 'complete', section: t.section, key: t.id }, label: 'Open in 100%' };
+        : t.section === 'challenges'
+          ? { request: { view: 'challenges', key: t.id }, label: 'Open in challenges' }
+          : { request: { view: 'complete', section: t.section, key: t.id }, label: 'Open in 100%' };
     case 'pelt':
       return { request: { view: 'hunt', key: `animal:${t.animal}` }, label: 'Open in hunting' };
     case 'service':
@@ -326,6 +330,7 @@ export function MapView({
   for (const p of candidates) counts.set(p.layer, (counts.get(p.layer) ?? 0) + 1);
 
   const labels = useMemo(() => mapLabels(state.unlocked), [state.unlocked]);
+  const labelNames = useMemo(() => new Set(labels.map((p) => p.name)), [labels]);
   const cam = ui.camera;
   const proj = projection(cam, size);
   const clusters = clusterPins(shown, cam, size);
@@ -546,7 +551,7 @@ export function MapView({
                   textAnchor="middle"
                   fill={place.kind === 'area' ? '#aba197' : '#efe9df'}
                   fontStyle={place.kind === 'area' ? 'italic' : undefined}
-                  stroke="#121010"
+                  stroke="#0e0c0b"
                   strokeWidth={px(3)}
                   paintOrder="stroke"
                 >
@@ -663,8 +668,116 @@ export function MapView({
         </p>
       </Card>
 
+      <RouteBundler
+        bundles={bundleByRegion(candidates, (name) => labelNames.has(name))}
+        pinLabel={pinLabel}
+        companion={companion}
+        actions={actions}
+        onShow={(pins) => {
+          const x = pins.reduce((n, p) => n + p.x, 0) / pins.length;
+          const y = pins.reduce((n, p) => n + p.y, 0) / pins.length;
+          setUi((u) => ({
+            ...u,
+            camera: clampCamera({ cx: x, cy: y, zoom: Math.max(u.camera.zoom, 3) }),
+            marker: null,
+            selected: null,
+          }));
+          frameRef.current?.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
+        }}
+      />
+
       <PinList pins={shown} pinLabel={pinLabel} companion={companion} actions={actions} />
     </div>
+  );
+}
+
+/**
+ * The route bundler: every unfinished task the map knows about (whatever
+ * layers are switched on), grouped by region and then by the place it hangs
+ * off, so one ride can clear a cluster. Built from the map's own filtered
+ * pins, so it never shows more than the map could.
+ */
+function RouteBundler({
+  bundles,
+  pinLabel,
+  companion,
+  actions,
+  onShow,
+}: {
+  bundles: readonly RegionBundle[];
+  pinLabel: (pin: MapPin) => string;
+  companion: Companion;
+  actions: StepActions;
+  onShow: (pins: readonly MapPin[]) => void;
+}) {
+  const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set());
+  const total = bundles.reduce((n, b) => n + b.count, 0);
+  return (
+    <Card>
+      <h2 className="font-display text-xl">Route bundler</h2>
+      <p className="mb-2 text-sm text-mute">
+        {total === 0
+          ? 'Nothing left to do in the parts you have opened. Well ridden.'
+          : `${plural(total, 'unfinished task')} grouped by region, busiest first, so one ride clears a cluster.`}
+      </p>
+      <ul className="flex flex-col gap-2">
+        {bundles.map((b) => {
+          const isOpen = open.has(b.region);
+          const busiest = b.places[0];
+          return (
+            <li key={b.region} className="rounded-xl border border-line bg-card-hi">
+              <button
+                type="button"
+                aria-expanded={isOpen}
+                onClick={() =>
+                  setOpen((s) => {
+                    const next = new Set(s);
+                    if (isOpen) next.delete(b.region);
+                    else next.add(b.region);
+                    return next;
+                  })
+                }
+                className="tap flex w-full items-center gap-3 px-3 py-2 text-left"
+              >
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <b className="font-semibold">{REGION_NAME[b.region]}</b>
+                  <span className="truncate text-sm text-mute">
+                    {plural(b.places.length, 'stop')}
+                    {busiest ? ` · busiest: ${busiest.place} (${busiest.pins.length})` : ''}
+                  </span>
+                </span>
+                <span className="rounded-full bg-brass px-2 text-sm font-bold tabular-nums text-bg">{b.count}</span>
+              </button>
+              {isOpen && (
+                <div className="flex flex-col gap-3 px-3 pb-3">
+                  {b.places.map((pl) => (
+                    <section key={pl.place} aria-label={pl.place}>
+                      <div className="flex items-center gap-2">
+                        <h3 className="min-w-0 flex-1 text-xs font-bold tracking-wide break-words text-mute uppercase">
+                          {pl.place} <span className="tabular-nums">({pl.pins.length})</span>
+                        </h3>
+                        <button
+                          type="button"
+                          onClick={() => onShow(pl.pins)}
+                          className="tap -mr-1 rounded-lg px-1 text-sm font-semibold text-sky"
+                        >
+                          Show on map
+                        </button>
+                      </div>
+                      <ul className="mt-1 flex flex-col gap-3">
+                        {pl.pins.map((pin) => (
+                          <PinRow key={pin.key} pin={pin} label={pinLabel(pin)} companion={companion} actions={actions} />
+                        ))}
+                      </ul>
+                    </section>
+                  ))}
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </Card>
   );
 }
 

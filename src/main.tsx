@@ -3,11 +3,11 @@ import { createRoot } from 'react-dom/client';
 import '@fontsource/rye/latin-400.css';
 import './index.css';
 import { App } from './App';
-import { UpdatePrompt } from './pwa/UpdatePrompt';
+import { OfflineReady } from './pwa/OfflineReady';
 
 createRoot(document.getElementById('root') as HTMLElement).render(
   <StrictMode>
     <App />
-    <UpdatePrompt />
+    <OfflineReady />
   </StrictMode>,
 );

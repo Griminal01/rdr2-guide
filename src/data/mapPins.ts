@@ -14,7 +14,18 @@ import { GRAPH } from '.';
 import { isChapterOpen, isGuideOpen, type GuideChapterId, type ResolvedGuide } from './chapters';
 import { ANIMALS, SERVICES } from './hunting';
 import type { ChecklistSection, StoryChapter } from './model';
-import { PLACES, spotXY, type Place, type Spot } from './places';
+import {
+  PLACE_BY_ID,
+  PLACES,
+  REGION_NAME,
+  REGION_SHAPES,
+  REGIONS,
+  spotXY,
+  type Place,
+  type Point,
+  type Region,
+  type Spot,
+} from './places';
 import type { NodeKind } from '../engine/types';
 
 export const PIN_LAYERS = [
@@ -55,6 +66,9 @@ export interface MapPin {
   readonly sub: string;
   readonly x: number;
   readonly y: number;
+  /** The region and gazetteer place the pin hangs off, for the route bundler. */
+  readonly region: Region;
+  readonly place: string;
   readonly unlock: StoryChapter;
   readonly target: PinTarget;
 }
@@ -74,7 +88,43 @@ const SECTION_LAYER: Readonly<Record<string, PinLayer>> = {
   dreamcatchers: 'collectible',
 };
 
-const at = (spot: Spot) => spotXY(spot);
+/** Even-odd ray cast: is (x, y) inside the closed ring? */
+function inside(x: number, y: number, ring: readonly Point[]): boolean {
+  let hit = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i] as Point;
+    const [xj, yj] = ring[j] as Point;
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) hit = !hit;
+  }
+  return hit;
+}
+
+const NAMED = PLACES.filter((p) => p.kind !== 'area');
+
+/**
+ * Where a pin really is. A nudge can carry a pin over a border (a spot given
+ * as "west of Valentine" may lie in Ambarino), so the region comes from the
+ * pin's own position, and the place is the nearest named one in that region
+ * when the spot's own place is across the border.
+ */
+function at(spot: Spot): { x: number; y: number; region: Region; place: string } {
+  const base = PLACE_BY_ID.get(spot.place);
+  if (!base) throw new RangeError(`Unknown place "${spot.place}"`);
+  const { x, y } = spotXY(spot);
+  const region = REGION_SHAPES.find((r) => inside(x, y, r.points))?.region ?? base.region;
+  if (region === base.region) return { x, y, region, place: base.name };
+  let near = base;
+  let best = Infinity;
+  for (const p of NAMED) {
+    if (p.region !== region) continue;
+    const d = (p.x - x) ** 2 + (p.y - y) ** 2;
+    if (d < best) {
+      best = d;
+      near = p;
+    }
+  }
+  return { x, y, region, place: near.name };
+}
 
 export function checklistPins(sections: readonly ChecklistSection[]): MapPin[] {
   return sections.flatMap((section) =>
@@ -217,4 +267,55 @@ export function mapLabels(unlocked: Readonly<Record<string, number>>): Place[] {
   const shown = new Set(GRAPH.chapters.filter((c) => open(c.id)).map((c) => key(c.camp)));
   const hidden = new Set(GRAPH.chapters.filter((c) => !open(c.id)).map((c) => key(c.camp)).filter((k) => !shown.has(k)));
   return PLACES.filter((p) => !hidden.has(key(p.name)));
+}
+
+/** Tasks the route bundler groups: everything on the map except shops and services. */
+const TASK_LAYERS: ReadonlySet<PinLayer> = new Set(PIN_LAYERS.map((l) => l.id).filter((id) => id !== 'service'));
+
+export interface PlaceBundle {
+  readonly place: string;
+  readonly pins: readonly MapPin[];
+}
+
+export interface RegionBundle {
+  readonly region: Region;
+  readonly count: number;
+  /** Places in the region, busiest first. */
+  readonly places: readonly PlaceBundle[];
+}
+
+/**
+ * The route bundler: unfinished tasks grouped by region and then by the place
+ * they hang off, so one ride can clear a cluster. Takes pins that have already
+ * been through `visiblePins`, so it can never show more than the map does.
+ * `nameable` says which places may be named (pass the names `mapLabels`
+ * returns): a later chapter's camp is a spoiler, so its tasks are grouped as
+ * "Elsewhere in <region>" instead. Regions with the most to do come first;
+ * ties keep the map's region order.
+ */
+export function bundleByRegion(
+  pins: readonly MapPin[],
+  nameable: (place: string) => boolean = () => true,
+): RegionBundle[] {
+  const byRegion = new Map<Region, Map<string, MapPin[]>>();
+  const seen = new Set<string>();
+  for (const pin of pins) {
+    if (!TASK_LAYERS.has(pin.layer)) continue;
+    // A task with several hunting grounds is still one task per place.
+    const place = nameable(pin.place) ? pin.place : `Elsewhere in ${REGION_NAME[pin.region]}`;
+    const dedupe = `${pin.target.kind === 'pelt' ? `pelt:${pin.target.animal}` : pin.key}@${place}`;
+    if (seen.has(dedupe)) continue;
+    seen.add(dedupe);
+    const places = byRegion.get(pin.region) ?? new Map<string, MapPin[]>();
+    byRegion.set(pin.region, places);
+    places.set(place, [...(places.get(place) ?? []), pin]);
+  }
+  return REGIONS.flatMap((region): RegionBundle[] => {
+    const places = byRegion.get(region);
+    if (!places) return [];
+    const list = [...places.entries()]
+      .map(([place, group]) => ({ place, pins: group }))
+      .sort((a, b) => b.pins.length - a.pins.length || a.place.localeCompare(b.place, 'en-GB'));
+    return [{ region, count: list.reduce((n, p) => n + p.pins.length, 0), places: list }];
+  }).sort((a, b) => b.count - a.count || REGIONS.indexOf(a.region) - REGIONS.indexOf(b.region));
 }

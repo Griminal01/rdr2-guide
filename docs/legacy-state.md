@@ -157,7 +157,7 @@ Unknown keys pass through unchanged.
 | `rdr2-route-v1` | Never (read only) | Where the v1 page kept progress; read on first load if present on the same origin |
 
 If storage is full, the upgrade happens in memory for that visit only and the
-stored value is left untouched; the More tab says so. Export a backup if
+stored value is left untouched; the backup and restore sheet (the header’s download button) says so. Export a backup if
 that happens.
 
 ## Backup files

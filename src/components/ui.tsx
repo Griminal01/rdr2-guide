@@ -5,11 +5,11 @@ import type { RecommendationReason } from '../engine/recommender';
 export const btn =
   'tap inline-flex items-center justify-center gap-2 rounded-xl border border-line bg-card px-4 font-semibold text-ink active:bg-card-hi disabled:opacity-50';
 export const btnPrimary =
-  'tap inline-flex items-center justify-center gap-2 rounded-xl border border-blood bg-blood px-4 font-semibold text-white active:bg-blood-deep';
+  'tap inline-flex items-center justify-center gap-2 rounded-xl border border-brass bg-brass px-4 font-semibold text-bg active:bg-brass-deep';
 export const btnGhost = 'tap inline-flex items-center justify-center rounded-xl px-3 font-semibold text-mute';
 
 export function Card({ children, tone = 'plain' }: { children: ReactNode; tone?: 'plain' | 'alert' | 'ok' }) {
-  const border = tone === 'alert' ? 'border-blood/70' : tone === 'ok' ? 'border-sage/50' : 'border-line';
+  const border = tone === 'alert' ? 'border-blood/70' : tone === 'ok' ? 'border-emerald/70' : 'border-line';
   return <section className={`rounded-2xl border ${border} bg-card p-4`}>{children}</section>;
 }
 
@@ -39,7 +39,7 @@ export function CheckButton({ done, label, onToggle }: { done: boolean; label: s
       aria-label={`${done ? 'Mark not done' : 'Mark done'}: ${label}`}
       onClick={onToggle}
       className={`tap relative flex size-11 shrink-0 items-center justify-center self-start rounded-xl border-2 ${
-        done ? 'border-sage bg-[#3d4a33]' : 'border-[#5b524c] bg-transparent'
+        done ? 'border-emerald bg-emerald' : 'border-[#5b524c] bg-transparent'
       }`}
     >
       {done && (
@@ -92,7 +92,7 @@ export function Chip({ children, tone = 'plain' }: { children: ReactNode; tone?:
     tone === 'alert'
       ? 'bg-blood text-white'
       : tone === 'ok'
-        ? 'bg-sage text-bg'
+        ? 'bg-emerald text-bg'
         : tone === 'brass'
           ? 'bg-brass text-bg'
           : 'bg-line text-ink';

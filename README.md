@@ -3,8 +3,12 @@
 An offline-first, mobile-first walkthrough for Red Dead Redemption 2 that knows
 where you are in the story and shows only what you have reached.
 
-<img src="docs/screenshot-next.png" alt="The Next tab at 390 px: a recommended next step with the mission name hidden until tapped, and a card describing the current chapter." width="320">
+<img src="docs/screenshot-next.png" alt="The Guide tab at 390 px: the frosted header with the overall progress bar and two pinned goals, the Next, Chapters, Route and Audit switcher, a recommended next story mission with its name hidden until tapped, and the five tabs along the bottom." width="320">
 
+- **Built for one hand.** A sticky, frosted header with a live overall
+  progress bar and up to three pinned goals (tap one to jump to it), and five
+  tabs along the bottom: Guide, 100%, Hunting, Challenges and Map. Search,
+  filters and backups drop down from the header without ever locking the page.
 - **Recommended next.** A ranked list of what to do now: anything you are
   about to miss first, then worthwhile side content that has just opened up,
   then reminders about choices you made, then the next story mission.
@@ -21,19 +25,24 @@ where you are in the story and shows only what you have reached.
   "stop & do this" detours, companion activities and camp requests. Chapter II
   is open; each later part opens only when you confirm, one at a time, and its
   file is not even loaded until then.
-- **Offline map.** A pan-and-zoom sketch map of the five regions with pins for
-  what you still have to do in the parts you have opened. Tap a pin for a
-  drawer that jumps straight to the entry.
+- **Offline map and route bundler.** A pan-and-zoom sketch map of the five
+  regions with pins for what you still have to do in the parts you have
+  opened. Tap a pin for a drawer that jumps straight to the entry. Below it,
+  the route bundler groups every unfinished task by region and place, busiest
+  first, so one ride can clear a cluster.
 - **Hunting.** Pearson's seven satchels with a combined "pelts still needed"
   tracker, every Fence talisman and trinket with "do not sell" alerts for the
   jewellery they need, and a clean-kill weapon matrix.
 - **100%.** The official completion breakdown and its checklists: legendary
-  animals and fish, gang hideouts, collectibles, all 90 challenge ranks with
-  overlap hints, and post-story memorial sites (behind the epilogue gate).
+  animals and fish, gang hideouts, collectibles and post-story memorial sites
+  (behind the epilogue gate).
+- **Challenges.** All 90 ranks in nine categories, each leading with the rank
+  that is active now (only that one counts), with overlap hints.
 - **Works offline.** Installable PWA, everything precached, no requests to any
   other site. Progress stays on your device unless you export it.
 - **Keeps old saves.** Backups from earlier versions (v1 to v4) import
-  without losing anything. See [docs/legacy-state.md](docs/legacy-state.md).
+  without losing anything, and you see what a backup would change before it
+  is merged. See [docs/legacy-state.md](docs/legacy-state.md).
 
 ## Getting started
 
@@ -51,6 +60,7 @@ npm run dev         # http://localhost:5173/rdr2-guide/
 | `npm run test` | Vitest, once (`npm run test:watch` to keep it running) |
 | `npm run build` | Production build into `dist/`, with the service worker and manifest |
 | `npm run preview` | Serve `dist/` locally, the way GitHub Pages will |
+| `npm run test:e2e` | Playwright at 412 × 915 with touch, against `dist/` (run `build` first) |
 
 ## How it fits together
 
@@ -69,9 +79,12 @@ src/
     migrations.ts   v1 → v2 → v3 → v4 → v5 import, non-destructive
     storage.ts      load, save, archive, import, undo, export
     search.ts       searches the spoiler-safe view only
-  state/       useCompanion (the one place the view is created), lazy loaders
-  components/  React UI (Next, Route, Guide, Map, Audit, Hunting, 100%, More)
-  pwa/         update prompt
+  state/       useCompanion (the one place the view is created), lazy loaders,
+               pinned goals, filters
+  components/  React UI: header, bottom tabs, sheets, and the screens (Next,
+               Chapters, Route, Audit, 100%, Hunting, Challenges, Map)
+  pwa/         service worker registration (updates itself)
+e2e/           Playwright checks in a phone-sized browser
 ```
 
 The engine takes the full route and your progress and produces a frozen,
@@ -89,7 +102,10 @@ and native scrolling, are in [CLAUDE.md](CLAUDE.md).
 ## Deployment
 
 `.github/workflows/deploy.yml` type-checks, tests and builds every pull request
-and every push to `main`, and deploys `dist/` to GitHub Pages from `main`.
+and every push to `main`, then runs the Playwright mobile check against the
+build, and deploys `dist/` to GitHub Pages from `main` only if all of that
+passed. The service worker updates itself (`registerType: 'autoUpdate'`):
+progress is saved on every change, so the reload never loses anything.
 
 One-off setup in the repository: **Settings → Pages → Build and deployment →
 Source: GitHub Actions**.

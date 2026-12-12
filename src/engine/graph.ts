@@ -420,6 +420,13 @@ export interface SpoilerSafeView {
   readonly nextMain: NodeId | null;
   /** How many chapters are still locked (a count, never names). */
   readonly lockedChapters: number;
+  /**
+   * How many steps the whole route has, and how many are done: counts only,
+   * for the progress bar. Done steps outside the view still count, but are
+   * never named.
+   */
+  readonly totalSteps: number;
+  readonly doneSteps: number;
   readonly complete: boolean;
 }
 
@@ -506,6 +513,8 @@ export function createView(graph: Graph, state: CompanionState): SpoilerSafeView
     current: progress.current,
     nextMain: progress.nextMain,
     lockedChapters: graph.chapters.length - reached.size,
+    totalSteps: graph.order.length,
+    doneSteps: graph.order.reduce((n, id) => n + (status.get(id) === 'done' ? 1 : 0), 0),
     complete: progress.current === null,
   });
 }

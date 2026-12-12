@@ -1,7 +1,9 @@
 name: Verify and deploy
 
-# Every pull request and every push to main is type-checked, tested and built.
-# Only a push to main (or a manual run on main) is deployed to GitHub Pages.
+# Every pull request and every push to main is type-checked, tested, built and
+# then checked in a real mobile browser (Playwright, 412 × 915 with touch).
+# Only a push to main (or a manual run on main) is deployed to GitHub Pages,
+# and only if every one of those steps passed.
 # One-off setup: Settings → Pages → Build and deployment → Source: GitHub Actions.
 
 on:
@@ -20,9 +22,9 @@ concurrency:
 
 jobs:
   build:
-    name: Typecheck, test and build
+    name: Typecheck, test, build and mobile check
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - name: Check out
         uses: actions/checkout@v5
@@ -44,6 +46,23 @@ jobs:
 
       - name: Build
         run: npm run build
+
+      # The browser matches the @playwright/test version in the lockfile.
+      - name: Install Chromium for the mobile check
+        run: npx playwright install --with-deps chromium
+
+      - name: Mobile check (412 × 915, touch)
+        run: npm run test:e2e
+
+      - name: Upload the mobile check report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            playwright-report
+            test-results
+          retention-days: 7
 
       - name: Configure Pages
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'

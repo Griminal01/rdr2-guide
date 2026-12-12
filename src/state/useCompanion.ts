@@ -17,13 +17,16 @@ import {
   exportBackup,
   importBackup,
   loadState,
+  previewImport,
   saveState,
   undoImport,
+  type ImportPreview,
   type ImportResult,
   type KeyValueStore,
   type LoadResult,
 } from '../engine/storage';
 import type { CompanionState, NodeId, Prefs } from '../engine/types';
+import { parseUiPrefs, togglePin as toggle, UI_KEY, type PinKey, type UiPrefs } from './uiPrefs';
 
 /** localStorage, or an in-memory stand-in where the browser refuses it (private modes). */
 export function browserStore(): KeyValueStore {
@@ -58,6 +61,12 @@ export interface Companion {
   /** Opens the next spoiler gate, or closes the most recently opened one. */
   setGate(id: GuideChapterId, open: boolean): void;
   updatePrefs(patch: Partial<Prefs>): void;
+  /** Device-only interface preferences: pinned goals (never part of a backup). */
+  readonly ui: UiPrefs;
+  togglePin(key: PinKey): void;
+  setPinsOpen(open: boolean): void;
+  /** Works out what importing `text` would change, without changing anything. Throws for non-backups. */
+  previewImport(text: string): ImportPreview;
   importText(text: string): ImportResult;
   undoLastImport(): boolean;
   exportFile(): { filename: string; text: string };
@@ -70,6 +79,14 @@ export function useCompanion(store?: KeyValueStore): Companion {
   const [state, setState] = useState(boot.state);
   const [saveError, setSaveError] = useState<string | null>(null);
   const view = useMemo(() => createView(GRAPH, state), [state]);
+  const [ui, setUi] = useState<UiPrefs>(() => {
+    try {
+      return parseUiPrefs(storeRef.current.getItem(UI_KEY));
+    } catch {
+      return parseUiPrefs(null);
+    }
+  });
+  const uiBoot = useRef(ui);
 
   // Persist every change after the first render. The loaded state is never
   // written back unprompted, so a recovered or legacy save is left alone until
@@ -79,6 +96,18 @@ export function useCompanion(store?: KeyValueStore): Companion {
     const result = saveState(storeRef.current, state);
     setSaveError(result.ok ? null : result.error);
   }, [state, boot.state]);
+
+  useEffect(() => {
+    if (ui === uiBoot.current) return;
+    try {
+      storeRef.current.setItem(UI_KEY, JSON.stringify(ui));
+    } catch {
+      // Pins are a convenience: if there is no room, they last for this visit.
+    }
+  }, [ui]);
+
+  const togglePin = useCallback((key: PinKey) => setUi((u) => ({ ...u, pins: toggle(u.pins, key) })), []);
+  const setPinsOpen = useCallback((open: boolean) => setUi((u) => ({ ...u, pinsOpen: open })), []);
 
   const setDone = useCallback((id: NodeId, done: boolean) => {
     setState((s) => setNodeDone(createView(GRAPH, s), s, id, done, Date.now()));
@@ -117,6 +146,11 @@ export function useCompanion(store?: KeyValueStore): Companion {
     setState((s) => setPrefs(s, patch, Date.now()));
   }, []);
 
+  const preview = useCallback(
+    (text: string) => previewImport(state, text, migrationContext(Date.now())),
+    [state],
+  );
+
   const importText = useCallback(
     (text: string) => {
       const result = importBackup(storeRef.current, state, text, migrationContext(Date.now()));
@@ -146,6 +180,10 @@ export function useCompanion(store?: KeyValueStore): Companion {
     choose,
     setGate,
     updatePrefs,
+    ui,
+    togglePin,
+    setPinsOpen,
+    previewImport: preview,
     importText,
     undoLastImport,
     exportFile,

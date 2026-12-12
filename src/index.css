@@ -1,16 +1,30 @@
 @import 'tailwindcss';
 
+/*
+ * Obsidian and brass. Fills and borders may use any token; small text keeps a
+ * 4.5 : 1 contrast, so crimson and emerald have lighter `-ink` partners for
+ * text and the deep tones are for fills only.
+ */
 @theme {
-  --color-bg: #121010;
-  --color-card: #1c1917;
-  --color-card-hi: #241e1b;
-  --color-line: #332d29;
-  --color-ink: #efe9df;
-  --color-mute: #aba197;
-  --color-blood: #d01f2f;
-  --color-blood-deep: #8e1420;
-  --color-sage: #9fb98a;
-  --color-brass: #d9c48a;
+  --color-bg: #0e0c0b;
+  --color-card: #181412;
+  --color-card-hi: #221c19;
+  --color-line: #2f2723;
+  --color-ink: #efe7da;
+  --color-mute: #ab9f92;
+  /* Accent: buttons, progress, focus rings. */
+  --color-brass: #cfa054;
+  --color-brass-deep: #8a6630;
+  /* Missable: fills and borders only. */
+  --color-crimson: #b83232;
+  --color-crimson-ink: #f0a49a;
+  /* Clear / done: fills and borders only. */
+  --color-emerald: #3d8f5d;
+  --color-emerald-ink: #8fd3a8;
+  /* Older names, kept so every screen picks up the palette. */
+  --color-blood: #b83232;
+  --color-blood-deep: #7c2020;
+  --color-sage: #8fd3a8;
   --color-sky: #9cc0d6;
   --font-display: 'Rye', Georgia, serif;
   --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
@@ -30,7 +44,9 @@
   html {
     background: var(--color-bg);
     color-scheme: dark;
-    scroll-padding-top: 124px;
+    /* The sticky header measures itself into --header-h (see Header.tsx). */
+    scroll-padding-top: calc(var(--header-h, 140px) + 12px);
+    scroll-padding-bottom: calc(76px + env(safe-area-inset-bottom));
     -webkit-text-size-adjust: 100%;
   }
   body {
@@ -43,7 +59,7 @@
     overflow-x: clip;
   }
   :focus-visible {
-    outline: 2px solid var(--color-blood);
+    outline: 2px solid var(--color-brass);
     outline-offset: 2px;
   }
   summary {
@@ -54,6 +70,10 @@
     display: none;
   }
   @media (prefers-reduced-motion: reduce) {
+    .flash {
+      outline: 3px solid var(--color-brass);
+      outline-offset: 2px;
+    }
     *,
     *::before,
     *::after {
@@ -61,4 +81,32 @@
       animation: none !important;
     }
   }
+}
+
+/* A jump target (a pinned goal, a search result) glows brass for a moment. */
+@keyframes flash {
+  0%,
+  60% {
+    box-shadow: 0 0 0 3px var(--color-brass);
+    background-color: rgb(207 160 84 / 0.14);
+  }
+  100% {
+    box-shadow: 0 0 0 3px transparent;
+    background-color: transparent;
+  }
+}
+@utility flash {
+  border-radius: 0.75rem;
+  animation: flash 2.4s ease-out;
+}
+
+/* Sheets slide down from the header, in the document's own flow. */
+@keyframes sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(-12px);
+  }
+}
+@utility sheet-in {
+  animation: sheet-in 180ms ease-out;
 }

@@ -114,7 +114,7 @@ function KeepAlerts({ companion }: { companion: Companion }) {
           <li key={a.item} className="rounded-xl border border-blood/50 p-3">
             <div className="flex flex-wrap items-baseline justify-between gap-x-3">
               <b className="font-semibold">{a.item}</b>
-              <span className="font-bold tabular-nums text-[#f0a49a]">Keep {a.count}</span>
+              <span className="font-bold tabular-nums text-crimson-ink">Keep {a.count}</span>
             </div>
             <p className="text-sm text-mute">For: {a.recipes.join(', ')}</p>
             {a.note && <p className="text-sm text-[#d8cfc4]">{a.note}</p>}
@@ -273,7 +273,7 @@ function TrinketRow({ recipe, companion }: { recipe: TrinketRecipe; companion: C
         </span>
         <span className="text-sm text-[#d8cfc4]">{recipe.effect}</span>
         {!crafted && keep.length > 0 && (
-          <span className="text-sm font-semibold text-[#f0a49a]">
+          <span className="text-sm font-semibold text-crimson-ink">
             Do not sell: {keep.map((i) => `${i.count} × ${i.item}`).join(', ')}
           </span>
         )}
@@ -313,7 +313,7 @@ function List({ title, items, tone = 'plain' }: { title: string; items: readonly
   if (items.length === 0) return null;
   return (
     <div>
-      <h4 className={`text-xs font-bold tracking-wide uppercase ${tone === 'alert' ? 'text-[#f0a49a]' : 'text-mute'}`}>{title}</h4>
+      <h4 className={`text-xs font-bold tracking-wide uppercase ${tone === 'alert' ? 'text-crimson-ink' : 'text-mute'}`}>{title}</h4>
       <ul className="list-disc pl-5 text-[15px] text-[#d8cfc4]">
         {items.map((it, i) => (
           <li key={i}>{it}</li>

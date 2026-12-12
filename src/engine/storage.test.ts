@@ -6,6 +6,7 @@ import {
   legacyArchiveKey,
   loadState,
   PREVIOUS_KEY,
+  previewImport,
   STORAGE_KEY,
   undoImport,
   type KeyValueStore,
@@ -129,6 +130,26 @@ describe('importBackup and undoImport', () => {
     expect(file.filename).toBe('rdr2-companion-backup-2026-12-12.json');
     const result = importBackup(store, createEmptyState(1), file.text, ctx);
     expect(result.state.completed).toEqual(state.completed);
+  });
+
+  it('previews an import without writing anything, and agrees with the real import', () => {
+    const store = new MemoryStore();
+    const view = createView(GRAPH, createEmptyState());
+    const mine = setNodeDone(view, createEmptyState(), 'c1.outlaws-from-the-west', true, 42);
+    const text = JSON.stringify(V3_BACKUP);
+
+    const preview = previewImport(mine, text, ctx);
+    expect(store.data.size).toBe(0);
+    expect(preview.migration.fromSchema).toBe(3);
+    expect(Object.keys(preview.incoming.completed)).toHaveLength(Object.keys(V3_BACKUP.progress).length);
+
+    const real = importBackup(store, mine, text, ctx);
+    expect(preview.merge).toEqual(real.merge);
+    expect(preview.state).toEqual(real.state);
+  });
+
+  it('refuses to preview something that is not a backup', () => {
+    expect(() => previewImport(createEmptyState(), 'not json', ctx)).toThrow();
   });
 
   it('refuses oversized input before parsing it', () => {

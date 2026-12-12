@@ -9,7 +9,7 @@ import { createView } from './engine/graph';
 import { createEmptyState } from './engine/state';
 import { STORAGE_KEY, type KeyValueStore } from './engine/storage';
 import type { CompanionState } from './engine/types';
-import { V1_PAGE_DEFAULT } from './engine/__fixtures__/legacy-backups';
+import { V1_PAGE_DEFAULT, V3_BACKUP } from './engine/__fixtures__/legacy-backups';
 import { PLACE_NAMED } from './test/spoilerText';
 
 /**
@@ -25,7 +25,7 @@ vi.mock('./data/chapters/ep1', async (original) => (imported.push('e1'), origina
 vi.mock('./data/chapters/ep2', async (original) => (imported.push('e2'), original()));
 vi.mock('./data/memorials', async (original) => (imported.push('memorials'), original()));
 
-const ALL_VIEWS = ['next', 'route', 'guide', 'map', 'audit', 'hunt', 'complete', 'more'] as const satisfies readonly ViewId[];
+const ALL_VIEWS = ['next', 'route', 'guide', 'map', 'audit', 'hunt', 'complete', 'challenges'] as const satisfies readonly ViewId[];
 
 class MemoryStore implements KeyValueStore {
   readonly data = new Map<string, string>();
@@ -131,7 +131,7 @@ describe('Spoiler Firewall in the DOM', () => {
   it('only searches what has been reached', async () => {
     const user = userEvent.setup();
     render(<App store={seeded(state)} />);
-    await go('route');
+    await user.click(screen.getByRole('button', { name: 'Search and filter' }));
     const search = screen.getByRole('searchbox');
     await user.type(search, 'Shady Belle');
     expect(screen.getByRole('status')).toHaveTextContent('Nothing you have reached matches that.');
@@ -341,13 +341,14 @@ describe('progress', () => {
   it('imports a v1 backup by paste and moves the guide on to Chapter II', async () => {
     const user = userEvent.setup();
     render(<App store={new MemoryStore()} />);
-    await go('more');
+    await user.click(screen.getByRole('button', { name: 'Backup and restore' }));
     await user.click(screen.getByRole('textbox'));
     await user.paste(JSON.stringify(V1_PAGE_DEFAULT));
-    await user.click(screen.getByRole('button', { name: 'Import pasted backup' }));
+    await user.click(screen.getByRole('button', { name: 'Review pasted backup' }));
+    await user.click(screen.getByRole('button', { name: 'Merge into my progress' }));
     expect(screen.getByText(/Imported a version 1 backup: 7 new steps/)).toBeInTheDocument();
 
-    await go('next');
+    await user.click(screen.getByRole('button', { name: 'Close' }));
     const here = screen.getByText('You are here').closest('section') as HTMLElement;
     expect(within(here).getByText('Chapter II')).toBeInTheDocument();
   });
@@ -358,5 +359,175 @@ describe('progress', () => {
     render(<App store={store} />);
     expect(store.getItem(`${STORAGE_KEY}.legacy-v1`)).toBe(JSON.stringify(V1_PAGE_DEFAULT));
     expect(screen.getByText('Chapter II')).toBeInTheDocument();
+  });
+});
+
+describe('backup and restore', () => {
+  it('shows what a v3 backup would change before writing anything, then merges it', async () => {
+    const user = userEvent.setup();
+    const store = new MemoryStore();
+    render(<App store={store} />);
+    await user.click(screen.getByRole('button', { name: 'Backup and restore' }));
+    await user.click(screen.getByRole('textbox'));
+    await user.paste(JSON.stringify(V3_BACKUP));
+    await user.click(screen.getByRole('button', { name: 'Review pasted backup' }));
+
+    const diff = screen.getByRole('region', { name: 'Before you restore' });
+    expect(diff).toHaveTextContent('A version 3 backup, last saved 12/12/2025');
+    const steps = Object.keys(V3_BACKUP.progress).length;
+    expect(within(diff).getByText('Steps done').nextElementSibling).toHaveTextContent(`0 → ${steps} +${steps}`);
+    expect(within(diff).getByText(/counters go up/)).toBeInTheDocument();
+    // Nothing is written until the player confirms.
+    expect(store.getItem(STORAGE_KEY)).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'Merge into my progress' }));
+    const saved = JSON.parse(store.getItem(STORAGE_KEY) as string) as CompanionState;
+    expect(Object.keys(saved.completed).sort()).toEqual(Object.keys(V3_BACKUP.progress).sort());
+    expect(saved.counters['cigarette-cards']).toBe(12);
+    expect(screen.queryByRole('region', { name: 'Before you restore' })).toBeNull();
+  });
+
+  it('can cancel a restore after seeing the difference', async () => {
+    const user = userEvent.setup();
+    const store = new MemoryStore();
+    render(<App store={store} />);
+    await user.click(screen.getByRole('button', { name: 'Backup and restore' }));
+    await user.click(screen.getByRole('textbox'));
+    await user.paste(JSON.stringify(V3_BACKUP));
+    await user.click(screen.getByRole('button', { name: 'Review pasted backup' }));
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('region', { name: 'Before you restore' })).toBeNull();
+    expect(store.getItem(STORAGE_KEY)).toBeNull();
+  });
+
+  it('explains a paste that is not a backup', async () => {
+    const user = userEvent.setup();
+    render(<App store={new MemoryStore()} />);
+    await user.click(screen.getByRole('button', { name: 'Backup and restore' }));
+    await user.click(screen.getByRole('textbox'));
+    await user.paste('not a backup');
+    await user.click(screen.getByRole('button', { name: 'Review pasted backup' }));
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+  });
+});
+
+describe('sheets', () => {
+  it('sets the screen aside while open, and Escape or Close brings it back', async () => {
+    const user = userEvent.setup();
+    render(<App store={seeded(stateThrough('c2.the-spines-of-america'))} />);
+    const main = document.querySelector('main') as HTMLElement;
+    await user.click(screen.getByRole('button', { name: 'Backup and restore' }));
+    expect(main).not.toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Backup and restore' })).toHaveFocus();
+    await user.keyboard('{Escape}');
+    expect(main).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Backup and restore' })).toHaveFocus();
+
+    await user.click(screen.getByRole('button', { name: 'Search and filter' }));
+    await user.click(screen.getByRole('button', { name: 'Close' }));
+    expect(main).toBeVisible();
+    expect(document.body.style.overflow).toBe('');
+    expect(document.documentElement.style.overflow).toBe('');
+  });
+
+  it('filters the route from the sheet and says so on the screen', async () => {
+    const user = userEvent.setup();
+    const state = stateThrough('c2.the-spines-of-america');
+    render(<App store={seeded(state)} />);
+    await go('route');
+    const ticked = () => screen.queryAllByRole('button', { name: /^Mark not done: / }).length;
+    expect(ticked()).toBeGreaterThan(0);
+
+    await user.click(screen.getByRole('button', { name: 'Search and filter' }));
+    await user.click(screen.getByRole('button', { name: 'Hide finished' }));
+    await user.click(screen.getByRole('button', { name: 'Done' }));
+    expect(ticked()).toBe(0);
+    expect(screen.getByRole('button', { name: 'Search and filter (1 on)' })).toBeInTheDocument();
+    const banner = screen.getByText('Filtered:').closest('[role="status"]') as HTMLElement;
+    await user.click(within(banner).getByRole('button', { name: 'Clear' }));
+    expect(ticked()).toBeGreaterThan(0);
+  });
+
+  it('jumps from a search result to the step and makes it glow', async () => {
+    const user = userEvent.setup();
+    render(<App store={seeded(stateThrough('c2.the-spines-of-america'))} />);
+    await user.click(screen.getByRole('button', { name: 'Search and filter' }));
+    await user.type(screen.getByRole('searchbox'), 'valentine');
+    const sheet = screen.getByRole('region', { name: 'Search and filter' });
+    const first = within(within(sheet).getAllByRole('list')[0] as HTMLElement).getAllByRole('button')[0] as HTMLElement;
+    const label = first.querySelector('.font-semibold')?.textContent ?? '';
+    await user.click(first);
+    await waitFor(() => expect(screen.getByRole('link', { name: 'Route' })).toHaveAttribute('aria-current', 'page'));
+    await waitFor(() => expect(document.activeElement?.tagName).toBe('LI'));
+    expect(document.activeElement?.textContent).toContain(label);
+    expect(document.activeElement).toHaveClass('flash');
+  });
+});
+
+describe('pinned goals', () => {
+  it('pins up to three goals, keeps them across visits, and jumps to them', async () => {
+    const user = userEvent.setup();
+    const store = seeded(stateThrough('c2.the-spines-of-america'));
+    const { unmount } = render(<App store={store} />);
+    await go('complete');
+    await user.click(screen.getAllByRole('button', { name: 'Show the list' })[0] as HTMLElement);
+    const pins = screen.getAllByRole('button', { name: /^Pin goal: / });
+    for (const b of pins.slice(0, 3)) await user.click(b);
+    expect(screen.getAllByRole('button', { name: /^Pin goal: .*\(all 3 pins in use\)$/ })[0]).toBeDisabled();
+    const strip = screen.getByRole('button', { name: /^Pinned goals/ });
+    expect(strip).toHaveTextContent('3 active · 3/3');
+    unmount();
+
+    render(<App store={store} />);
+    await go('map');
+    const goal = screen.getAllByRole('button', { name: /^Unpin goal: / })[0] as HTMLElement;
+    const name = (goal.getAttribute('aria-label') ?? '').replace('Unpin goal: ', '');
+    const header = screen.getByRole('banner');
+    const target = within(header)
+      .getAllByRole('button')
+      .find((b) => b.textContent?.includes(name) && !b.getAttribute('aria-label')) as HTMLElement;
+    await user.click(target);
+    await waitFor(() => expect(screen.getByRole('link', { name: '100%' })).toHaveAttribute('aria-current', 'page'));
+    await waitFor(() => expect(document.activeElement?.tagName).toBe('LI'));
+    expect(document.activeElement?.textContent).toContain(name);
+    expect(document.activeElement).toHaveClass('flash');
+  });
+
+  it('shows a pinned next story mission by its kind only until tapped', async () => {
+    const user = userEvent.setup();
+    const state = stateThrough('c2.good-honest-snake-oil');
+    const view = createView(GRAPH, state);
+    const next = GRAPH.nodes.get(view.nextMain as string)?.title as string;
+    const store = seeded(state);
+    store.setItem('rdr2_companion_ui', JSON.stringify({ pins: [`node:${view.nextMain}`], pinsOpen: true }));
+    render(<App store={store} />);
+    expect(domText()).not.toContain(next);
+    const number = GRAPH.mainNumber.get(view.nextMain as string);
+    expect(screen.getByRole('button', { name: `Unpin goal: Story mission ${number}` })).toBeInTheDocument();
+    await user.click(screen.getAllByRole('button', { name: 'Tap to show mission name' })[0] as HTMLElement);
+    expect(screen.getByRole('button', { name: `Unpin goal: ${next}` })).toBeInTheDocument();
+  });
+
+  it('counts, never names, a pin outside the view', () => {
+    const state = stateThrough('c2.good-honest-snake-oil');
+    const store = seeded(state);
+    const later = GRAPH.byChapter.get('c4')?.[0] as string;
+    store.setItem('rdr2_companion_ui', JSON.stringify({ pins: [`node:${later}`], pinsOpen: true }));
+    render(<App store={store} />);
+    expect(screen.getByText('1 pinned goal is out of view until you reach it again.')).toBeInTheDocument();
+    expect(domText()).not.toContain(GRAPH.nodes.get(later)?.title as string);
+  });
+});
+
+describe('challenges tab', () => {
+  it('leads each category with its active rank', async () => {
+    const user = userEvent.setup();
+    render(<App store={seeded(stateThrough('c2.the-spines-of-america'))} />);
+    await go('challenges');
+    expect(screen.getByRole('heading', { name: 'Challenges' })).toBeInTheDocument();
+    const active = screen.getByRole('region', { name: 'Active rank: Bandit 1' });
+    await user.click(within(active).getByRole('button', { name: 'Mark done: Bandit 1' }));
+    expect(screen.getByRole('region', { name: 'Active rank: Bandit 2' })).toBeInTheDocument();
+    expect(screen.getByRole('progressbar', { name: 'Overall completion' })).not.toHaveAttribute('aria-valuenow', '0');
   });
 });

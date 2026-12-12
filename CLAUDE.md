@@ -17,9 +17,12 @@ npm run typecheck   # app, tests and Vite config, all strict
 npm run test        # Vitest, once
 npm run build       # production build into dist/ with the service worker
 npm run preview     # serve dist/ (at /rdr2-guide/, as on GitHub Pages)
+npm run test:e2e    # Playwright at 412 × 915 with touch, against dist/ (build first)
 ```
 
-Run `typecheck`, `test` and `build` before every commit. All three must pass.
+Run `typecheck`, `test` and `build` before every commit, and `test:e2e` after
+any change to layout, scrolling, sheets or backups. All four must pass; CI runs
+them in that order and deploys only if every one is green.
 
 ## 1. British English throughout
 
@@ -43,6 +46,13 @@ Run `typecheck`, `test` and `build` before every commit. All three must pass.
   become stacked rows.
 - Respect the notch and home bar: use `env(safe-area-inset-*)` padding on
   anything pinned to an edge.
+- Layout: a sticky, frosted header (title, search and backup buttons, the
+  overall progress bar, the pinned goals strip) and five bottom tabs (Guide,
+  100%, Hunting, Challenges, Map) fixed to the bottom edge. The Guide tab holds
+  four screens (Next, Chapters, Route, Audit) behind an in-flow sub-nav.
+- `e2e/mobile.spec.ts` checks every screen at 412 × 915 (and 390 and 440) in
+  a real browser: no sideways scroll, a touch swipe scrolls the page, sheets
+  never trap it, and an old backup restores intact.
 - Portrait only (the manifest says so). Don't build landscape-only UI.
 
 ## 3. Touch targets: minimum 44 × 44 px
@@ -66,8 +76,14 @@ Run `typecheck`, `test` and `build` before every commit. All three must pass.
   `100vh` wrappers, and no `overflow-auto` / `overflow-y-scroll` regions that
   hold the main content. Nested scrolling breaks pull-to-refresh, the browser
   chrome collapse and "scroll to top" on iOS.
-- Sticky (`sticky top-0`) is fine for the header. Expanding content uses
-  `<details>` or in-flow sections, not modals.
+- Sticky (`sticky top-0`) is fine for the header; `fixed` is fine for the
+  bottom tab bar and toasts (never for `html` or `body`). Expanding content
+  uses `<details>` or in-flow sections, not modals.
+- Sheets (search and filter, backup and restore) use `Sheet` from
+  `src/components/Sheet.tsx`: they drop down in the document's flow under the
+  header, the screen underneath is set aside with `hidden` (not unmounted),
+  Escape closes them, and closing puts the scroll position and focus back.
+  Don't build overlays or dialogs that need their own scrolling.
 - `overflow-x: clip` on `body` is the one allowed overflow rule; it clips
   stray decoration without creating a scroll container.
 
@@ -196,6 +212,13 @@ Writing guides and reference data (`src/data/chapters/`, `hunting.ts`,
 
 - Progress lives under `localStorage['rdr2_companion_state']` (schema 5).
   Older shapes (v1, v2, v3, v4) are documented in `docs/legacy-state.md`.
+- Pinned goals (at most three) live under `rdr2_companion_ui`
+  (`src/state/uiPrefs.ts`): device-only interface state, not progress, so not
+  in backups. Pin keys are `node:<id>` or `check:<id>`; they stay in memory and
+  storage, never in the DOM. A pin outside the view is counted, never named.
+- Restoring a backup is two taps: `previewImport` (in `storage.ts`) works out
+  the merge without writing anything, the player sees the difference as counts
+  only, then confirms.
 - Migration is **non-destructive**: the input is never mutated, a verbatim
   copy of any legacy payload is archived (in the state and under
   `rdr2_companion_state.legacy-vN`), unreadable data is archived before

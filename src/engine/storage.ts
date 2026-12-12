@@ -127,6 +127,24 @@ export interface ImportResult {
   readonly merge: MergeReport;
 }
 
+/** What an import would do, worked out without writing anything. */
+export interface ImportPreview extends ImportResult {
+  /** The backup on its own, upgraded to the current schema. */
+  readonly incoming: CompanionState;
+}
+
+/**
+ * Reads a backup (any supported schema) and works out the merge, touching no
+ * storage at all, so the player can see the difference before committing.
+ * Throws `MigrationError` for anything that is not a backup.
+ */
+export function previewImport(current: CompanionState, text: string, ctx: MigrationContext): ImportPreview {
+  if (text.length > MAX_BACKUP_BYTES) throw new MigrationError('That file is too large to be a backup.');
+  const { state: incoming, report: migration } = migrate(text, ctx);
+  const { state, report: merge } = mergeStates(current, incoming, ctx.now);
+  return { state, migration, merge, incoming };
+}
+
 /**
  * Imports a backup (any supported schema) into the current progress. Merges,
  * never replaces, and snapshots the current state first so it can be undone.
@@ -137,10 +155,8 @@ export function importBackup(
   text: string,
   ctx: MigrationContext,
 ): ImportResult {
-  if (text.length > MAX_BACKUP_BYTES) throw new MigrationError('That file is too large to be a backup.');
-  const { state: incoming, report: migration } = migrate(text, ctx);
+  const { state, migration, merge } = previewImport(current, text, ctx);
   store.setItem(PREVIOUS_KEY, JSON.stringify(current));
-  const { state, report: merge } = mergeStates(current, incoming, ctx.now);
   const saved = saveState(store, state);
   if (!saved.ok) throw new MigrationError(`Imported, but could not save: ${saved.error}`);
   return { state, migration, merge };
