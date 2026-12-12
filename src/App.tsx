@@ -147,7 +147,7 @@ export function App({ store }: { store?: KeyValueStore }) {
             {/* Set aside, not unmounted, while a sheet is open: nothing is lost underneath. */}
             <main hidden={sheet !== null} className="mx-auto max-w-[440px] px-4 pt-4 pb-8">
               {GUIDE_VIEWS.includes(current) && <GuideNav current={current} />}
-              {current === 'next' && <NextView view={view} actions={actions} />}
+              {current === 'next' && <NextView companion={companion} actions={actions} />}
               {current === 'route' && <RouteView view={view} actions={actions} />}
               {current === 'guide' && <GuideView companion={companion} actions={actions} />}
               {current === 'audit' && <AuditView view={view} actions={actions} />}

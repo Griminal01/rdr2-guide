@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type ReactNode, type RefObject } from 'react';
 
 /**
  * A sheet that drops down from the header. It sits in the document's own flow
@@ -6,19 +6,39 @@ import { useEffect, useId, useRef, type ReactNode } from 'react';
  * is open the screen underneath is set aside, the page scrolls as usual, and
  * closing it puts the player back where they were. It takes focus when it
  * opens and Escape closes it, as a dialog would.
+ *
+ * Focus goes to `initialFocus` when given (the search box, so the player can
+ * type at once), otherwise to the heading. It moves only when the sheet
+ * opens, never again while it stays open.
  */
-export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+export function Sheet({
+  title,
+  onClose,
+  initialFocus,
+  children,
+}: {
+  title: string;
+  onClose: () => void;
+  initialFocus?: RefObject<HTMLElement | null>;
+  children: ReactNode;
+}) {
   const headingId = useId();
   const heading = useRef<HTMLHeadingElement>(null);
+  const close = useRef(onClose);
+  close.current = onClose;
 
   useEffect(() => {
-    heading.current?.focus({ preventScroll: true });
+    (initialFocus?.current ?? heading.current)?.focus({ preventScroll: true });
+    // Only on opening: a re-render must not pull focus away from where the player is.
+  }, []);
+
+  useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') close.current();
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  }, []);
 
   return (
     <section aria-labelledby={headingId} className="sheet-in mx-auto max-w-[440px] px-4 pt-4">

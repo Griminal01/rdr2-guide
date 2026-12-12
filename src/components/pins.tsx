@@ -159,7 +159,7 @@ export function PinnedStrip({
         </span>
         <span className="flex-1">Pinned goals</span>
         <span className="tabular-nums text-mute">
-          {active} active · {pins.length}/{MAX_PINS}
+          {pins.length === 0 ? 'None yet' : `${active} active · ${pins.length}/${MAX_PINS}`}
         </span>
         <svg viewBox="0 0 12 12" className={`size-3 shrink-0 text-mute ${open ? 'rotate-90' : ''}`} aria-hidden="true">
           <path d="M4 2l4 4-4 4" fill="none" stroke="currentColor" strokeWidth="2" />

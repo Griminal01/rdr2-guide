@@ -18,7 +18,8 @@ export interface UiPrefs {
   readonly pinsOpen: boolean;
 }
 
-export const DEFAULT_UI: UiPrefs = Object.freeze({ pins: Object.freeze([]), pinsOpen: true });
+/** Closed until the first pin, so an empty strip takes one line of the header. */
+export const DEFAULT_UI: UiPrefs = Object.freeze({ pins: Object.freeze([]), pinsOpen: false });
 
 const isPinKey = (v: unknown): v is PinKey => typeof v === 'string' && /^(node|check):\S+$/.test(v);
 

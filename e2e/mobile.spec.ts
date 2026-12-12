@@ -178,6 +178,8 @@ test.describe('sheets never trap the page', () => {
       test(`${sheet}, closed with the ${how}`, async ({ page }) => {
         await seed(page, midChapterTwo());
         await open(page, 'route');
+        // Unfold the finished steps so the page is long enough to scroll.
+        await tap(page, page.getByRole('button', { name: /^Show \d+ finished steps$/ }));
         await swipeUp(page, 700);
         const before = await page.evaluate(() => window.scrollY);
         expect(before).toBeGreaterThan(200);

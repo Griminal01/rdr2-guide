@@ -125,6 +125,10 @@ How it works:
 - The next story mission's name, and anything the player has chosen to hide,
   is **not in the DOM at all** until they tap to show it: not as hidden text,
   not in an `aria-label`. Accessible names use the kind ("Story mission 7").
+- Catching up (`catchUpTo` in `src/engine/state.ts`, offered as "Already
+  playing?") is the one change that ticks steps outside the view, because the
+  player has said where they are. Parts are offered as numbers ("Part 4"),
+  never chapter titles, and the result is reported as a count, with an undo.
 - Decisions appear only once the mission that makes them is done. Reminders
   appear only when their downstream step is in the view.
 - Missable warnings say how many story missions remain, never the name of a

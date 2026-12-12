@@ -4,7 +4,7 @@ import { isChapterOpen, isGuideOpen } from '../data/chapters';
 import { OFFICIAL_100, SECTIONS } from '../data/completion';
 import type { ChecklistItem, ChecklistSection, For100 } from '../data/model';
 import { spotXY } from '../data/places';
-import type { CompanionState } from '../engine/types';
+import type { CompanionState, NodeKind } from '../engine/types';
 import type { Companion } from '../state/useCompanion';
 import { keepItem } from '../state/filters';
 import { useMemorialSites } from '../state/useLazy';
@@ -12,6 +12,17 @@ import { ActiveFilters, useFilters } from './filtering';
 import { useFocus, useFocusTarget, useLastJump } from './focus';
 import { checkPin, PinButton } from './pins';
 import { btn, Card, CheckButton, Chip, Disclosure, plural, SectionTitle } from './ui';
+
+/**
+ * Parts of the official breakdown counted from the Guide's route, and what
+ * each one counts. Any other route-tracked part (a single strand) is followed
+ * step by step in the Guide rather than counted here.
+ */
+const ROUTE_COUNTED: Readonly<Record<string, { kind: NodeKind; noun: string }>> = {
+  'story-missions': { kind: 'main', noun: 'story mission' },
+  'stranger-strands': { kind: 'stranger', noun: 'stranger mission' },
+  'bounty-missions': { kind: 'bounty', noun: 'bounty' },
+};
 
 const FOR100: Readonly<Record<For100, { label: string; tone: 'ok' | 'brass' | 'plain' }>> = {
   required: { label: 'Counts for 100%', tone: 'ok' },
@@ -54,7 +65,7 @@ export function CompletionView({ companion }: { companion: Companion }) {
       <Official
         companion={companion}
         sections={[...visible, ...challenges]}
-        storyDone={view.nodes.filter((n) => n.kind === 'main' && n.status === 'done').length}
+        doneOfKind={(kind) => view.nodes.filter((n) => n.kind === kind && n.status === 'done').length}
       />
       <ActiveFilters hiddenCount={filteredOut} />
       {visible.map((s) => (
@@ -122,11 +133,11 @@ function Counters({ companion }: { companion: Companion }) {
 function Official({
   companion,
   sections,
-  storyDone,
+  doneOfKind,
 }: {
   companion: Companion;
   sections: readonly ChecklistSection[];
-  storyDone: number;
+  doneOfKind: (kind: NodeKind) => number;
 }) {
   const { state } = companion;
   const entries = OFFICIAL_100.filter((e) => isChapterOpen(state.unlocked, e.unlock));
@@ -148,9 +159,11 @@ function Official({
               <span className="text-[15px] text-[#d8cfc4]">{e.requirement}</span>
               <span className="text-sm text-mute">
                 {section
-                  ? `${doneCount(items, state)} of ${items.length} ticked ${section.id === 'challenges' ? 'on the Challenges tab' : 'below'}`
+                  ? `${doneCount(items, state)} of ${allItems(section)} ticked ${section.id === 'challenges' ? 'on the Challenges tab' : 'below'}${
+                      allItems(section) > items.length ? ` (${allItems(section) - items.length} open later)` : ''
+                    }`
                   : e.trackedIn === 'route'
-                    ? `${plural(storyDone, 'story mission')} ticked in the Guide`
+                    ? routeLine(e.id, doneOfKind)
                     : 'Not tracked item by item here'}
               </span>
             </li>
@@ -160,6 +173,13 @@ function Official({
       {locked > 0 && <p className="mt-3 text-sm text-mute">{plural(locked, 'more part')} of the breakdown open later.</p>}
     </Card>
   );
+}
+
+function routeLine(id: string, doneOfKind: (kind: NodeKind) => number): string {
+  const counted = ROUTE_COUNTED[id];
+  if (!counted) return 'Its steps are in the Guide’s route';
+  const n = doneOfKind(counted.kind);
+  return `${plural(n, counted.noun, counted.noun === 'bounty' ? 'bounties' : undefined)} ticked in the Guide`;
 }
 
 function SectionCard({ section, companion }: { section: ChecklistSection; companion: Companion }) {

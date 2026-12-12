@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import type { ImportPreview, ImportResult } from '../engine/storage';
 import type { CompanionState } from '../engine/types';
 import type { Companion } from '../state/useCompanion';
+import { CatchUp, catchUpParts } from './CatchUp';
 import { Sheet } from './Sheet';
 import { btn, btnPrimary, plural } from './ui';
 
@@ -139,6 +140,12 @@ export function BackupSheet({ companion, onClose }: { companion: Companion; onCl
           >
             Undo this import
           </button>
+        </div>
+      )}
+
+      {catchUpParts(companion.view).length > 0 && (
+        <div className="mt-5 border-t border-line pt-4">
+          <CatchUp companion={companion} />
         </div>
       )}
 

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { isChapterOpen } from '../data/chapters';
 import { SECTIONS } from '../data/completion';
 import type { ChecklistItem, ChecklistSection } from '../data/model';
@@ -53,6 +53,7 @@ export function FilterSheet({
   const { filters, setFilters } = useFilters();
   const { isHidden } = useReveal();
   const [query, setQuery] = useState('');
+  const searchBox = useRef<HTMLInputElement>(null);
   const hiddenTitles = useMemo(() => new Set(view.nodes.filter(isHidden).map((n) => n.id)), [view, isHidden]);
 
   const hits = useMemo((): Hit[] | null => {
@@ -100,10 +101,11 @@ export function FilterSheet({
     }`;
 
   return (
-    <Sheet title="Search and filter" onClose={onClose}>
+    <Sheet title="Search and filter" onClose={onClose} initialFocus={searchBox}>
       <label className="flex flex-col gap-1">
         <span className="text-sm font-semibold text-mute">Search what you have reached</span>
         <input
+          ref={searchBox}
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}

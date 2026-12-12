@@ -424,6 +424,8 @@ describe('sheets', () => {
     expect(screen.getByRole('button', { name: 'Backup and restore' })).toHaveFocus();
 
     await user.click(screen.getByRole('button', { name: 'Search and filter' }));
+    // Search takes focus at once, so the player can start typing.
+    expect(screen.getByRole('searchbox')).toHaveFocus();
     await user.click(screen.getByRole('button', { name: 'Close' }));
     expect(main).toBeVisible();
     expect(document.body.style.overflow).toBe('');
@@ -436,6 +438,9 @@ describe('sheets', () => {
     render(<App store={seeded(state)} />);
     await go('route');
     const ticked = () => screen.queryAllByRole('button', { name: /^Mark not done: / }).length;
+    // The finished steps at the top of the chapter start folded away.
+    expect(ticked()).toBe(0);
+    await user.click(screen.getByRole('button', { name: /^Show \d+ finished steps$/ }));
     expect(ticked()).toBeGreaterThan(0);
 
     await user.click(screen.getByRole('button', { name: 'Search and filter' }));
@@ -461,6 +466,45 @@ describe('sheets', () => {
     await waitFor(() => expect(document.activeElement?.tagName).toBe('LI'));
     expect(document.activeElement?.textContent).toContain(label);
     expect(document.activeElement).toHaveClass('flash');
+  });
+});
+
+describe('catching up', () => {
+  it('welcomes a new player and catches them up by part number, with an undo', async () => {
+    const user = userEvent.setup();
+    const store = new MemoryStore();
+    render(<App store={store} />);
+    expect(screen.getByRole('heading', { name: 'New here?' })).toBeInTheDocument();
+    // Later parts are numbers only: no chapter titles or camps before they are reached.
+    const text = domText();
+    for (const ch of GRAPH.chapters.slice(1)) {
+      expect(text, ch.id).not.toContain(ch.title);
+      expect(text, ch.id).not.toContain(ch.camp);
+    }
+    expect(screen.getByRole('button', { name: 'Pick a part first' })).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: 'Part 3' }));
+    await user.click(screen.getByRole('button', { name: 'Catch up to part 3' }));
+
+    expect(screen.getByRole('status')).toHaveTextContent(/steps ticked\. You are at the start of part 3/);
+    const chapter3 = GRAPH.chapters[2];
+    expect(screen.getByRole('heading', { name: chapter3?.title })).toBeInTheDocument();
+    const saved = JSON.parse(store.getItem(STORAGE_KEY) ?? '{}') as CompanionState;
+    expect(Object.keys(saved.unlocked)).toContain('c3');
+
+    await user.click(screen.getByRole('button', { name: 'Undo the catch-up' }));
+    expect(screen.getByRole('heading', { name: GRAPH.chapters[0]?.title })).toBeInTheDocument();
+    expect(JSON.parse(store.getItem(STORAGE_KEY) ?? '{}')).toMatchObject({ completed: {}, unlocked: {} });
+  });
+
+  it('offers only the parts after the one the player is in', async () => {
+    const user = userEvent.setup();
+    render(<App store={seeded(stateThrough('c2.the-spines-of-america'))} />);
+    expect(screen.queryByRole('heading', { name: 'New here?' })).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Backup and restore' }));
+    const parts = within(screen.getByRole('group', { name: 'The part you are in now' })).getAllByRole('button');
+    expect(parts.map((b) => b.textContent)).toEqual(
+      GRAPH.chapters.filter((c) => c.order > 2).map((c) => `Part ${c.order}`),
+    );
   });
 });
 

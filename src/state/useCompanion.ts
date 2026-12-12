@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createView, type SpoilerSafeView } from '../engine/graph';
 import { GRAPH, migrationContext } from '../data';
 import {
+  catchUpTo,
   clearDecision,
   recordDecision,
   recordGuideChoice,
@@ -12,7 +13,7 @@ import {
   setUnlocked,
   type ChoiceSite,
 } from '../engine/state';
-import { isGuideOpen, lastOpenedGate, nextGate, type GuideChapterId } from '../data/chapters';
+import { GUIDE_CHAPTERS, isGuideOpen, lastOpenedGate, nextGate, type GuideChapterId } from '../data/chapters';
 import {
   exportBackup,
   importBackup,
@@ -61,6 +62,13 @@ export interface Companion {
   /** Opens the next spoiler gate, or closes the most recently opened one. */
   setGate(id: GuideChapterId, open: boolean): void;
   updatePrefs(patch: Partial<Prefs>): void;
+  /**
+   * For a player already partway through: ticks every story mission (and,
+   * with `sideSteps`, every other step) before story part `part`, and opens
+   * the guide up to that part. `undoCatchUp` puts back what was there before.
+   */
+  catchUp(part: number, sideSteps: boolean): void;
+  undoCatchUp(): boolean;
   /** Device-only interface preferences: pinned goals (never part of a backup). */
   readonly ui: UiPrefs;
   togglePin(key: PinKey): void;
@@ -106,7 +114,15 @@ export function useCompanion(store?: KeyValueStore): Companion {
     }
   }, [ui]);
 
-  const togglePin = useCallback((key: PinKey) => setUi((u) => ({ ...u, pins: toggle(u.pins, key) })), []);
+  // A new pin opens the strip, so the player sees where it went.
+  const togglePin = useCallback(
+    (key: PinKey) =>
+      setUi((u) => {
+        const pins = toggle(u.pins, key);
+        return { pins, pinsOpen: pins.length > u.pins.length ? true : u.pinsOpen };
+      }),
+    [],
+  );
   const setPinsOpen = useCallback((open: boolean) => setUi((u) => ({ ...u, pinsOpen: open })), []);
 
   const setDone = useCallback((id: NodeId, done: boolean) => {
@@ -146,6 +162,28 @@ export function useCompanion(store?: KeyValueStore): Companion {
     setState((s) => setPrefs(s, patch, Date.now()));
   }, []);
 
+  const beforeCatchUp = useRef<CompanionState | null>(null);
+  const catchUp = useCallback((part: number, sideSteps: boolean) => {
+    setState((s) => {
+      const now = Date.now();
+      beforeCatchUp.current = s;
+      let next = catchUpTo(GRAPH, s, part, sideSteps, now);
+      for (const ch of GRAPH.chapters) {
+        const gate = GUIDE_CHAPTERS.find((g) => g === ch.id);
+        if (ch.order <= part && gate && !isGuideOpen(next.unlocked, gate)) next = setUnlocked(next, gate, true, now);
+      }
+      return next;
+    });
+  }, []);
+
+  const undoCatchUp = useCallback(() => {
+    const before = beforeCatchUp.current;
+    if (!before) return false;
+    beforeCatchUp.current = null;
+    setState(before);
+    return true;
+  }, []);
+
   const preview = useCallback(
     (text: string) => previewImport(state, text, migrationContext(Date.now())),
     [state],
@@ -180,6 +218,8 @@ export function useCompanion(store?: KeyValueStore): Companion {
     choose,
     setGate,
     updatePrefs,
+    catchUp,
+    undoCatchUp,
     ui,
     togglePin,
     setPinsOpen,

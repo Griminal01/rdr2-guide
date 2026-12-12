@@ -1,11 +1,11 @@
 /**
  * Pure state transitions. Every player-driven change goes through the
  * spoiler-safe view: you cannot tick, or record a choice for, anything the
- * firewall has not revealed.
+ * firewall has not revealed. The one exception is `catchUpTo`, below.
  */
 import type { CompanionState, DecisionId, DecisionRecord, NodeId, Prefs } from './types';
 import { STATE_SCHEMA } from './types';
-import { isDone, ownValue, type SpoilerSafeView } from './graph';
+import { isDone, ownValue, type Graph, type SpoilerSafeView } from './graph';
 
 export class FirewallError extends Error {
   constructor(message: string) {
@@ -73,6 +73,34 @@ export function clearDecision(
   const decisions = { ...state.decisions };
   delete decisions[decision];
   return { ...state, decisions, updatedAt: now };
+}
+
+/**
+ * Catching up, for a player who is already partway through the game: ticks
+ * every story mission (and, with `sideSteps`, every other step) in the parts
+ * of the story before `part` (1-based story order), so that part is the one
+ * they are in. It never unticks anything.
+ *
+ * This is the one change that reaches past the spoiler-safe view, and only
+ * because the player has said, by number, where they are: the caller shows
+ * parts as numbers and reports the result as counts, never names.
+ */
+export function catchUpTo(graph: Graph, state: CompanionState, part: number, sideSteps: boolean, now: number): CompanionState {
+  if (!Number.isInteger(part) || part < 2 || part > graph.chapters.length) {
+    throw new RangeError(`There is no part ${part} to catch up to`);
+  }
+  const completed = { ...state.completed };
+  let ticked = 0;
+  for (const ch of graph.chapters) {
+    if (ch.order >= part) continue;
+    for (const id of graph.byChapter.get(ch.id) ?? []) {
+      if (Object.hasOwn(completed, id)) continue;
+      if (!sideSteps && graph.nodes.get(id)?.kind !== 'main') continue;
+      completed[id] = now;
+      ticked++;
+    }
+  }
+  return ticked === 0 ? state : { ...state, completed, updatedAt: now };
 }
 
 /** A choice from a reference guide: where it is made and what may be chosen. */

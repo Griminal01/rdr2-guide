@@ -25,6 +25,8 @@ export function ChallengesView({ companion }: { companion: Companion }) {
   }
   const items = openItems(SECTION, state.unlocked);
   const done = doneCount(items, state);
+  const total = SECTION.groups.reduce((n, g) => n + g.items.length, 0);
+  const later = total - items.length;
   const hidden = items.filter((i) => !keepItem(filters, i, Object.hasOwn(state.checks, i.id))).length;
   const finished = SECTION.groups.filter((g) => g.items.every((i) => Object.hasOwn(state.checks, i.id))).length;
 
@@ -36,11 +38,12 @@ export function ChallengesView({ companion }: { companion: Companion }) {
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <Chip tone="ok">Counts for 100%</Chip>
           <span className="text-sm font-bold tabular-nums text-mute">
-            {done} / {items.length} ranks · {plural(finished, 'category', 'categories')} finished
+            {done} / {total} ranks · {plural(finished, 'category', 'categories')} finished
+            {later > 0 && ` · ${later} open later`}
           </span>
         </div>
         <div className="mt-2 h-2 overflow-hidden rounded-full bg-line" aria-hidden="true">
-          <i className="block h-full bg-brass" style={{ width: `${items.length ? (done / items.length) * 100 : 0}%` }} />
+          <i className="block h-full bg-brass" style={{ width: `${total ? (done / total) * 100 : 0}%` }} />
         </div>
         <p className="mt-2 text-sm text-mute">{SECTION.for100Note}</p>
       </Card>

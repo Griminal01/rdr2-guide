@@ -9,6 +9,9 @@ where you are in the story and shows only what you have reached.
   progress bar and up to three pinned goals (tap one to jump to it), and five
   tabs along the bottom: Guide, 100%, Hunting, Challenges and Map. Search,
   filters and backups drop down from the header without ever locking the page.
+- **Already playing?** Pick the part of the story you are in and every story
+  mission before it is ticked for you (side steps too, if you like), with an
+  undo. Later parts are offered as numbers only.
 - **Recommended next.** A ranked list of what to do now: anything you are
   about to miss first, then worthwhile side content that has just opened up,
   then reminders about choices you made, then the next story mission.
