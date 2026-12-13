@@ -106,7 +106,7 @@ export function GuideStep({
             ))}
             {step && guide && (
               <Disclosure label="How to do it" open={expanded} onToggle={setExpanded}>
-                <HowTo step={step} node={node} guide={guide} companion={companion} />
+                <HowTo step={step} node={node} guide={guide} companion={companion} picker={node?.decision?.id ?? null} />
               </Disclosure>
             )}
           </>
@@ -178,19 +178,24 @@ export function Detail({ label, children }: { label: string; children: ReactNode
 /**
  * A choice inside a step. The advice stays behind a tap (it names what the
  * choice is about); logging appears only once the step is ticked, and goes
- * through the engine when the route itself tracks the choice.
+ * through the engine when the route itself tracks the choice. When the row or
+ * handbill already shows the engine's picker for it, only the advice is here:
+ * one choice, one set of buttons.
  */
 function ChoiceBlock({
   choice,
   node,
   done,
   engine,
+  pickedElsewhere,
   companion,
 }: {
   choice: GuideChoice;
   node: string;
   done: boolean;
   engine: boolean;
+  /** The engine's picker for this choice is already beside the fold. */
+  pickedElsewhere: boolean;
   companion: Companion;
 }) {
   const [advice, setAdvice] = useState(false);
@@ -223,7 +228,7 @@ function ChoiceBlock({
           Show the best choice
         </button>
       )}
-      {done ? (
+      {done && engine && pickedElsewhere ? null : done ? (
         <div className="mt-3">
           <div className="flex flex-wrap gap-2">
             {choice.options.map((o) => (
@@ -257,6 +262,7 @@ export function HowTo({
   guide,
   companion,
   withoutStart = false,
+  picker,
 }: {
   step: ResolvedStep;
   node: VisibleNode | undefined;
@@ -264,6 +270,8 @@ export function HowTo({
   companion: Companion;
   /** Leave out the start line and its map link (the handbill shows them itself). */
   withoutStart?: boolean;
+  /** The engine decision whose picker the row or handbill already shows, if any. */
+  picker: string | null;
 }) {
   const loot = step.loot ?? [];
   const missables = step.missables ?? [];
@@ -296,6 +304,7 @@ export function HowTo({
           node={step.node}
           done={node?.status === 'done'}
           engine={guide.choices.get(c.id)?.engine ?? false}
+          pickedElsewhere={picker === c.id}
           companion={companion}
         />
       ))}

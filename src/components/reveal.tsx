@@ -2,7 +2,7 @@ import { createContext, useContext } from 'react';
 import type { VisibleNode } from '../engine/graph';
 import type { NodeId, Prefs } from '../engine/types';
 import { KIND_LABEL } from '../engine/types';
-import { Seal, slip } from './ui';
+import { Seal, slip, slipInline } from './ui';
 
 /**
  * Second spoiler layer, on top of the engine's firewall: some visible names
@@ -52,7 +52,7 @@ export function NodeTitle({
       <button
         type="button"
         onClick={() => reveal(node.id)}
-        className={inline ? `${slip.replace('-ml-1 ', '')} mx-1` : slip}
+        className={inline ? slipInline : slip}
       >
         <Seal />
         {node.kind === 'grave' ? 'Tap to show who' : 'Tap to show mission name'}

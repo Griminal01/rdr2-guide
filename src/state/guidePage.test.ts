@@ -16,6 +16,23 @@ function through(id: string): CompanionState {
 const c1Finale = GRAPH.byChapter.get('c1')?.filter((id) => GRAPH.nodes.get(id)?.kind === 'main').at(-1) as string;
 const C2_MAINLINE_POINTS = [c1Finale, ...GRAPH.mainline.filter((id) => GRAPH.nodes.get(id)?.chapter === 'c2')];
 const FRESH = createEmptyState(1);
+const firstMain = (chapter: string): string =>
+  GRAPH.mainline.find((id) => GRAPH.nodes.get(id)?.chapter === chapter) as string;
+/** A state with some route steps left unticked. */
+const without = (state: CompanionState, ids: readonly string[]): CompanionState => ({
+  ...state,
+  completed: Object.fromEntries(Object.entries(state.completed).filter(([id]) => !ids.includes(id))),
+});
+/** The first side step of a chapter that is still open, not missed, when it alone is left unticked later on. */
+function openSideStep(chapter: string): string {
+  const later = through(firstMain('c4'));
+  const id = GRAPH.byChapter.get(chapter)?.find((n) => {
+    if (GRAPH.nodes.get(n)?.kind === 'main') return false;
+    return createView(GRAPH, without(later, [n])).byId.get(n)?.status === 'available';
+  });
+  if (!id) throw new Error(`no open side step in ${chapter}`);
+  return id;
+}
 
 let guide: ResolvedGuide;
 beforeAll(async () => {
@@ -168,7 +185,22 @@ describe('openElsewhere', () => {
     expect(out.count).toBe(expected.length);
     expect(out.chapter).toBe(expected.length > 0 ? view.chapters.find((c) => expected.some((n) => n.chapter === c.id))?.id : null);
   });
-  it('is zero for a fresh game', () => expect(openElsewhere(createView(GRAPH, FRESH))).toEqual({ count: 0, chapter: null }));
+  it('is zero for a fresh game', () =>
+    expect(openElsewhere(createView(GRAPH, FRESH))).toEqual({ count: 0, chapter: null, chapters: 0 }));
+  it('counts how many earlier chapters have open steps, and names the first', () => {
+    const one = createView(GRAPH, without(through(firstMain('c4')), [openSideStep('c2')]));
+    expect(openElsewhere(one)).toEqual({ count: 1, chapter: 'c2', chapters: 1 });
+    const two = createView(GRAPH, without(through(firstMain('c4')), [openSideStep('c2'), openSideStep('c3')]));
+    expect(openElsewhere(two)).toEqual({ count: 2, chapter: 'c2', chapters: 2 });
+  });
+  it('leaves out a step a recorded choice rules out', () => {
+    const view = createView(GRAPH, without(through(firstMain('c4')), [openSideStep('c2'), openSideStep('c3')]));
+    const ruledOut = openSideStep('c3');
+    // No such step sits in an earlier chapter in today's data, so mark one as a recorded choice would.
+    const nodes = view.nodes.map((n) => (n.id === ruledOut ? { ...n, unavailable: true } : n));
+    const out = openElsewhere({ ...view, nodes, byId: new Map(nodes.map((n) => [n.id, n])) });
+    expect(out).toEqual({ count: 1, chapter: 'c2', chapters: 1 });
+  });
   it('measures against the last chapter reached once the story is finished', () => {
     const state: CompanionState = { ...createEmptyState(1), completed: Object.fromEntries(GRAPH.mainline.map((id) => [id, 1])) };
     const view = createView(GRAPH, state);

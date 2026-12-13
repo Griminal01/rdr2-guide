@@ -172,6 +172,25 @@ test.describe('old addresses', () => {
   }
 });
 
+test.describe('the first screenful of the Guide', () => {
+  test('puts “Mark done” on the handbill in view mid-chapter, clear of the bottom tabs', async ({ page }) => {
+    await seed(page, midChapterTwo());
+    await open(page, 'guide');
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+    const bill = page.getByRole('region', {
+      name: /^(Before it’s gone|Worth doing now|Remember your choice|Next in the story|Free time|Start a collection)$/,
+    });
+    const done = bill.getByRole('button', { name: /^Mark done: / });
+    await expect(done).toHaveCount(1);
+    await expect(done).toBeInViewport({ ratio: 1 });
+    const button = await done.boundingBox();
+    const tabs = await bottomTabs(page).boundingBox();
+    if (!button || !tabs) throw new Error('Nothing to measure');
+    expect(button.y + button.height, 'the button ends above the bottom tabs').toBeLessThanOrEqual(tabs.y);
+    expect(await page.evaluate(() => window.scrollY), 'nothing scrolled').toBe(0);
+  });
+});
+
 test.describe('the last-chance card', () => {
   test('keeps a space either side of the sealed slip in its sentence', async ({ page }) => {
     // The next story mission is the chapter's point of no return.

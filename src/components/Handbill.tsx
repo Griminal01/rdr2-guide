@@ -73,12 +73,19 @@ export function Handbill({ rec, actions, companion }: { rec: Recommendation; act
           </p>
         ))}
         {found && (
-          <div className="mt-3 flex flex-col gap-1 border-t border-brass-deep/35 pt-3">
+          <div className="mt-3 flex flex-col gap-2 border-t border-brass-deep/35 pt-3">
             <h3 className="text-[15px] font-semibold text-mute italic">Where to find it</h3>
             <p className="text-[15px] text-paper">{found.step.start.text}</p>
             {found.step.start.spot && <MapLink spot={found.step.start.spot} pinKey={key} />}
             <Disclosure label="How to do it" open={howOpen} onToggle={setHowOpen}>
-              <HowTo step={found.step} node={node} guide={found.guide} companion={companion} withoutStart />
+              <HowTo
+                step={found.step}
+                node={node}
+                guide={found.guide}
+                companion={companion}
+                withoutStart
+                picker={decision?.id ?? null}
+              />
             </Disclosure>
             {found.step.start.spot && <Nearby key={node.id} origin={found.step.start.spot} companion={companion} />}
           </div>

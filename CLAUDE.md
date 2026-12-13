@@ -174,8 +174,10 @@ Spoiler gates (the reference guides, a second, consent-based layer):
   guides and filtered pins, never the graph.
 - "How to do it" on the Guide's handbill and step rows (`GuideSteps.tsx`,
   `Handbill.tsx`; where the step starts comes first, shown open on the
-  handbill) reads only open guides, and only for a step that is in the view
-  with its title showing; a hidden step gets nothing, not even an empty fold.
+  handbill) reads only open guides, and only for a step whose title is
+  showing: one in the view whose name is not sealed, or, inside an open guide,
+  a step ahead that the player has tapped to show (the gate rule above). A
+  step whose title is hidden gets nothing, not even an empty fold.
   "Nearby, for 100%" on the handbill (`Nearby.tsx`, `src/data/nearby.ts`)
   follows the same rule, and lists only entries whose list and chapter are
   open (`isChapterOpen`).

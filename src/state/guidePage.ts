@@ -135,18 +135,28 @@ export function homeChapter(view: SpoilerSafeView): StoryChapter {
   return (view.current ?? view.chapters.at(-1)?.id ?? 'c1') as StoryChapter;
 }
 
-/** Steps still available in chapters other than the current one: how many, and the first such chapter. */
-export function openElsewhere(view: SpoilerSafeView): { readonly count: number; readonly chapter: string | null } {
+/**
+ * Steps still open in chapters other than the current one (a step a recorded
+ * choice rules out is not open): how many, in how many chapters, and the
+ * first such chapter.
+ */
+export function openElsewhere(view: SpoilerSafeView): {
+  readonly count: number;
+  readonly chapter: string | null;
+  readonly chapters: number;
+} {
   const home = homeChapter(view);
   let count = 0;
+  let chapters = 0;
   let chapter: string | null = null;
   for (const ch of view.chapters) {
     if (ch.id === home) continue;
-    const open = view.nodes.filter((n) => n.chapter === ch.id && n.status === 'available').length;
+    const open = view.nodes.filter((n) => n.chapter === ch.id && n.status === 'available' && !n.unavailable).length;
     if (open > 0) {
       count += open;
+      chapters += 1;
       chapter ??= ch.id;
     }
   }
-  return { count, chapter };
+  return { count, chapter, chapters };
 }

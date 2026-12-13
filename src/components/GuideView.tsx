@@ -66,9 +66,10 @@ export function GuideView({
     // Only a new jump should move the page.
   }, [focus]);
 
-  // A page that has gone (a part locked again, a catch-up undone) gives way to home.
+  // A page that has gone (a part locked again, a catch-up undone) gives way to home, and so does a
+  // page the story has reached: picked is then home itself, so the page follows the player again.
   useEffect(() => {
-    if (picked !== null && !exists(picked)) setPicked(null);
+    if (picked !== null && (picked === homePage || !exists(picked))) setPicked(null);
   });
 
   const guideOpen = page !== 'gate' && isGuideChapter(page) && open.includes(page);

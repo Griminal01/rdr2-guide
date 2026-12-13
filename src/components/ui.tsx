@@ -14,6 +14,9 @@ export const btnGhost = 'tap inline-flex items-center justify-center rounded-lg 
 /** A sealed slip: the button that shows a name the player chose to keep hidden. */
 export const slip =
   'tap -ml-1 inline-flex items-center gap-2 self-start rounded-md border border-dashed border-brass-deep bg-brass/[0.08] px-3 text-left font-semibold text-brass';
+/** A sealed slip set inside a sentence: a space either side of it, not lined up with a column. */
+export const slipInline =
+  'tap mx-1 inline-flex items-center gap-2 self-start rounded-md border border-dashed border-brass-deep bg-brass/[0.08] px-3 text-left font-semibold text-brass';
 
 /** The wax seal on a slip. */
 export function Seal() {

@@ -37,7 +37,8 @@ export function ChapterPage({ chapter, isHome, guide, loading, error, companion,
   const { state, view } = companion;
   const open = openGuides(state.unlocked);
   const seen = view.chapters.find((c) => c.id === chapter);
-  const title = seen?.title ?? (isGuideChapter(chapter) ? gateLabel(chapter, true) : chapter);
+  // Never the chapter's id: an engine id stays out of the DOM.
+  const title = seen?.title ?? (isGuideChapter(chapter) ? gateLabel(chapter, true) : 'This part');
   const camp = seen?.camp ?? guide?.camp ?? '';
   // Every closed gate up to this chapter; on a reached chapter, all of them are reached too.
   const closed = isGuideChapter(chapter)
@@ -220,13 +221,18 @@ function ChapterBody({
   const rows = tucked > 0 ? shown.filter((e) => !folded.has(e.key)) : shown;
   const ahead = guide ? entries.filter((e) => e.ahead && e.type === 'step').length : (seen?.upcomingCount ?? 0);
   const check = auditChapter(view, chapter);
-  const elsewhere = isHome ? openElsewhere(view) : { count: 0, chapter: null };
+  const elsewhere = isHome ? openElsewhere(view) : { count: 0, chapter: null, chapters: 0 };
   const companionsDone = guide?.companions.filter((c) => isChecked(state, guideExtraId(guide.chapter, 'companion', c.id))).length ?? 0;
   const requestsDone = guide?.campRequests.filter((r) => isChecked(state, guideExtraId(guide.chapter, 'request', r.id))).length ?? 0;
+  // The missables check knows only route steps: the guide's missable extras, still unticked, are counted here.
+  const extrasAtRisk = {
+    gang: guide?.companions.filter((c) => c.missable && !isChecked(state, guideExtraId(guide.chapter, 'companion', c.id))).length ?? 0,
+    requests: guide?.campRequests.filter((r) => r.missable && !isChecked(state, guideExtraId(guide.chapter, 'request', r.id))).length ?? 0,
+  };
 
   return (
     <>
-      {lastChance && <AuditCard audit={lastChance} actions={actions} automatic />}
+      {lastChance && <AuditCard audit={lastChance} actions={actions} automatic extras={extrasAtRisk} />}
       {isHome && view.complete && (
         <Card>
           <SectionTitle>The story is done</SectionTitle>
@@ -263,9 +269,11 @@ function ChapterBody({
               ),
             )}
           </ol>
-        ) : tucked === 0 && activeFilterCount(filters) > 0 ? (
+        ) : tucked > 0 ? null : candidates.length > 0 && activeFilterCount(filters) > 0 ? (
           <p className="text-[15px] text-mute">Nothing here matches your filters.</p>
-        ) : null}
+        ) : (
+          <p className="text-[15px] text-mute">Nothing else to do here yet.</p>
+        )}
         {ahead > 0 && (
           <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
             <p className="text-[15px] text-mute italic">
@@ -315,12 +323,13 @@ function ChapterBody({
       )}
 
       {check && !(chapter === view.current && preFinaleAudit(view)) && (
-        <AuditCard audit={check} actions={actions} title="Can be lost in this chapter" />
+        <AuditCard audit={check} actions={actions} title="Can be lost in this chapter" extras={extrasAtRisk} />
       )}
 
       {elsewhere.count > 0 && elsewhere.chapter !== null && isStoryChapter(elsewhere.chapter) && (
         <button type="button" className={`${btn} self-start`} onClick={() => onPick(elsewhere.chapter as StoryChapter)}>
-          {elsewhere.count} {elsewhere.count === 1 ? 'step' : 'steps'} still open in an earlier chapter
+          {elsewhere.count} {elsewhere.count === 1 ? 'step' : 'steps'} still open in{' '}
+          {elsewhere.chapters > 1 ? 'earlier chapters' : 'an earlier chapter'}
         </button>
       )}
 

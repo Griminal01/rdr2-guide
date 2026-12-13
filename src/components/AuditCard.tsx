@@ -1,7 +1,7 @@
 import type { ChapterAudit } from '../engine/recommender';
 import { NodeTitle } from './reveal';
 import { StepRow, type StepActions } from './StepRow';
-import { Card, SectionTitle } from './ui';
+import { Card, plural, SectionTitle } from './ui';
 
 const PHASE: Record<ChapterAudit['phase'], string> = {
   // Never starting with I or V: read straight after a chapter title, that would spell a later one.
@@ -16,14 +16,25 @@ export function AuditCard({
   actions,
   automatic = false,
   title,
+  extras = { gang: 0, requests: 0 },
 }: {
   audit: ChapterAudit;
   actions: StepActions;
   automatic?: boolean;
   /** Heads the card in place of the chapter's title, on a page that already names the chapter. */
   title?: string;
+  /**
+   * The chapter guide's missable gang activities and camp requests still
+   * unticked: the audit knows only route steps, so the page counts these.
+   */
+  extras?: { readonly gang: number; readonly requests: number };
 }) {
-  const tone = audit.phase === 'pre-finale' && !audit.clear ? 'alert' : audit.clear ? 'ok' : 'plain';
+  const atRisk = [
+    extras.gang > 0 ? plural(extras.gang, 'gang activity', 'gang activities') : null,
+    extras.requests > 0 ? plural(extras.requests, 'camp request') : null,
+  ].filter((part): part is string => part !== null);
+  const clear = audit.clear && atRisk.length === 0;
+  const tone = audit.phase === 'pre-finale' && !clear ? 'alert' : clear ? 'ok' : 'plain';
   return (
     <Card tone={tone}>
       {title ? (
@@ -41,9 +52,13 @@ export function AuditCard({
           anything below: leftovers from this chapter are lost after it.
         </p>
       )}
-      {audit.clear && audit.missed.length === 0 && (
-        <p className="mt-3 font-semibold text-sage">All clear: nothing missable left in this chapter.</p>
-      )}
+      {audit.clear &&
+        audit.missed.length === 0 &&
+        (clear ? (
+          <p className="mt-3 font-semibold text-sage">All clear: nothing missable left in this chapter.</p>
+        ) : (
+          <p className="mt-3 font-semibold">No missable route steps left.</p>
+        ))}
       {audit.outstanding.length > 0 && (
         <ol className="mt-3 flex flex-col gap-1">
           {audit.outstanding.map((n) => (
@@ -63,6 +78,12 @@ export function AuditCard({
             <StepRow key={n.id} node={n} actions={actions} />
           ))}
         </ol>
+      )}
+      {atRisk.length > 0 && (
+        <p className="mt-3 text-[15px] font-semibold text-crimson-ink">
+          {/* The automatic card heads the page; this one sits after the folds. */}
+          Also missable, in the folds {automatic ? 'below' : 'above'}: {atRisk.join(', ')}.
+        </p>
       )}
       {audit.notes.length > 0 && (
         <ul className="mt-3 flex list-disc flex-col gap-1 pl-5 text-[15px] text-paper">

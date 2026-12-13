@@ -11,7 +11,8 @@ import { createEmptyState } from './engine/state';
 import { STORAGE_KEY, type KeyValueStore } from './engine/storage';
 import type { CompanionState } from './engine/types';
 import { V1_PAGE_DEFAULT, V3_BACKUP } from './engine/__fixtures__/legacy-backups';
-import { isChapterOpen } from './data/chapters';
+import { GUIDE_CHAPTERS, isChapterOpen, loadGuide } from './data/chapters';
+import { guideExtraId } from './data/pinLayers';
 import { SECTIONS } from './data/completion';
 import { PLACE_NAMED } from './test/spoilerText';
 
@@ -57,6 +58,35 @@ const MID_C3_GATED = stateThrough('c3.a-short-walk-in-a-pretty-town');
 const MID_C4_GATED = stateThrough(firstMainOf('c4'));
 const EARLY_C2 = stateThrough('c2.who-is-not-without-sin');
 const MID_C2 = stateThrough('c2.the-spines-of-america');
+/** Chapter II with its point of no return as the next story mission. */
+const C2_LAST_CHANCE = stateThrough(GRAPH.mainline[GRAPH.mainline.indexOf('c2.the-sheep-and-the-goats') - 1] as string);
+
+/** A state with some route steps left unticked. */
+const without = (state: CompanionState, ids: readonly string[]): CompanionState => ({
+  ...state,
+  completed: Object.fromEntries(Object.entries(state.completed).filter(([id]) => !ids.includes(id))),
+});
+/** The first side step of a chapter that is still open, not missed, when it alone is left unticked at Chapter IV. */
+function openSideStep(chapter: string): string {
+  const later = stateThrough(firstMainOf('c4'));
+  const id = GRAPH.byChapter.get(chapter)?.find(
+    (n) => GRAPH.nodes.get(n)?.kind !== 'main' && createView(GRAPH, without(later, [n])).byId.get(n)?.status === 'available',
+  );
+  if (!id) throw new Error(`no open side step in ${chapter}`);
+  return id;
+}
+
+/** Restores a backup of `state` from the backup sheet, then closes the sheet. */
+async function restore(state: CompanionState) {
+  const user = userEvent.setup();
+  await user.click(screen.getByRole('button', { name: 'Backup and restore' }));
+  await user.click(screen.getByRole('textbox'));
+  await user.paste(JSON.stringify(state));
+  await user.click(screen.getByRole('button', { name: 'Review pasted backup' }));
+  await user.click(screen.getByRole('button', { name: 'Merge into my progress' }));
+  await user.click(screen.getByRole('button', { name: 'Close' }));
+  await waitFor(() => expect(screen.queryByText('Loading the guide…')).toBeNull());
+}
 
 /** The Guide tab is the current one, and a jump has focused and lit up the row (or handbill) holding `text`. */
 async function landedOn(text: string, tag: 'LI' | 'SECTION' | 'either' = 'LI'): Promise<HTMLElement> {
@@ -627,6 +657,96 @@ describe('the Guide screen', () => {
     expect(screen.getByRole('button', { name: 'Open the guide' })).toBeInTheDocument();
   });
 
+  it('says when nothing else is listed under Then', async () => {
+    // A new game: the one step there is sits on the handbill.
+    render(<App store={new MemoryStore()} />);
+    await go('guide');
+    expect(within(theBill()).getByRole('button', { name: /^Mark done: / })).toBeInTheDocument();
+    expect(within(then()).queryAllByRole('listitem')).toHaveLength(0);
+    expect(within(then()).getByText('Nothing else to do here yet.')).toBeInTheDocument();
+    expect(screen.queryByText('Nothing here matches your filters.')).toBeNull();
+  });
+
+  it('says whether the steps still open are in one earlier chapter or several', async () => {
+    const user = userEvent.setup();
+    const { unmount } = render(<App store={seeded(without(MID_C4_GATED, [openSideStep('c2')]))} />);
+    await go('guide');
+    expect(screen.getByRole('button', { name: '1 step still open in an earlier chapter' })).toBeInTheDocument();
+    unmount();
+
+    render(<App store={seeded(without(MID_C4_GATED, [openSideStep('c2'), openSideStep('c3')]))} />);
+    await go('guide');
+    await user.click(screen.getByRole('button', { name: '2 steps still open in earlier chapters' }));
+    expect(screen.getByRole('heading', { name: 'Chapter II' })).toBeInTheDocument();
+  });
+
+  describe('missable gang activities and camp requests in the missables check', () => {
+    const missableExtras = async () => {
+      const guide = await loadGuide('c2', {});
+      return {
+        gang: guide.companions.filter((c) => c.missable).length,
+        requests: guide.campRequests.filter((r) => r.missable).length,
+        ids: [
+          ...guide.companions.filter((c) => c.missable).map((c) => guideExtraId('c2', 'companion', c.id)),
+          ...guide.campRequests.filter((r) => r.missable).map((r) => guideExtraId('c2', 'request', r.id)),
+        ],
+      };
+    };
+    const card = (heading: HTMLElement) => heading.closest('section') as HTMLElement;
+    const lostCard = () => card(screen.getByRole('heading', { name: 'Can be lost in this chapter' }));
+
+    it('keeps the chapter’s check from saying all clear while they are unticked', async () => {
+      const user = userEvent.setup();
+      const { gang, requests } = await missableExtras();
+      expect(gang).toBeGreaterThan(1);
+      expect(requests).toBeGreaterThan(1);
+      render(<App store={seeded(MID_C2)} />);
+      await go('guide');
+      expect(lostCard()).not.toHaveTextContent('All clear');
+      expect(within(lostCard()).getByText('No missable route steps left.')).toBeInTheDocument();
+      expect(
+        within(lostCard()).getByText(
+          `Also missable, in the folds above: ${gang} gang activities, ${requests} camp requests.`,
+        ),
+      ).toBeInTheDocument();
+
+      // Ticking every missable one, fold by fold, brings the all-clear back.
+      await user.click(screen.getByRole('button', { name: /^With the gang/ }));
+      await user.click(screen.getByRole('button', { name: /^Camp requests/ }));
+      for (let i = 0; i < 40; i++) {
+        const row = screen.queryAllByText(/^Missable: /)[0]?.closest('li');
+        if (!row) break;
+        await user.click(within(row).getAllByRole('button', { name: /^Mark done: / })[0] as HTMLElement);
+        if (i === gang - 1) {
+          // Only the camp requests are left: the gang part of the line goes.
+          expect(within(lostCard()).getByText(`Also missable, in the folds above: ${requests} camp requests.`)).toBeInTheDocument();
+        }
+      }
+      expect(within(lostCard()).getByText('All clear: nothing missable left in this chapter.')).toBeInTheDocument();
+      expect(lostCard()).not.toHaveTextContent('Also missable');
+      expect(lostCard()).not.toHaveTextContent('No missable route steps left.');
+    });
+
+    it('carries the same line on the last-chance card at the point of no return', async () => {
+      const { gang, requests, ids } = await missableExtras();
+      const lastChance = () => card(screen.getByText('Pre-finale missables audit'));
+      const { unmount } = render(<App store={seeded(C2_LAST_CHANCE)} />);
+      await go('guide');
+      expect(lastChance()).not.toHaveTextContent('All clear');
+      expect(within(lastChance()).getByText('No missable route steps left.')).toBeInTheDocument();
+      expect(
+        within(lastChance()).getByText(`Also missable, in the folds below: ${gang} gang activities, ${requests} camp requests.`),
+      ).toBeInTheDocument();
+      unmount();
+
+      const checks = Object.fromEntries(ids.map((id) => [id, 1]));
+      render(<App store={seeded({ ...C2_LAST_CHANCE, checks })} />);
+      await go('guide');
+      expect(within(lastChance()).getByText('All clear: nothing missable left in this chapter.')).toBeInTheDocument();
+      expect(lastChance()).not.toHaveTextContent('Also missable');
+    });
+  });
+
   it('keeps the handbill and says so when filters hide every row', async () => {
     const user = userEvent.setup();
     render(<App store={seeded(MID_C2)} />);
@@ -673,9 +793,11 @@ describe('the Guide screen', () => {
     expect(screen.getAllByRole('heading', { name: 'Chapter III' })[0]).toHaveClass('text-[30px]');
     expect(screen.getByText('Your progress shows you have reached it.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'How to do it' })).toBeNull();
-    // Its steps, from the view: what is open in the chapter is listed.
-    const open = view.nodes.find((n) => n.chapter === 'c3' && n.status === 'available' && !n.isNextMain && n.kind !== 'grave');
-    if (open) expect(within(then()).getAllByText(open.title).length).toBeGreaterThan(0);
+    // Its steps, from the view: the chapter's finished steps are listed, behind the fold.
+    const finished = view.nodes.find((n) => n.chapter === 'c3' && n.status === 'done' && n.kind !== 'grave');
+    if (!finished) throw new Error('no finished step in Chapter III to look for');
+    await user.click(within(then()).getByRole('button', { name: /^Show \d+ finished steps$/ }));
+    expect(within(then()).getAllByText(finished.title).length).toBeGreaterThan(0);
     // The line of the earlier gated guide test: no import before the tap (see above). The tap opens it.
     await user.click(screen.getByRole('button', { name: 'Open the guide' }));
     await waitFor(() => expect(screen.queryByText('Loading the guide…')).toBeNull());
@@ -734,7 +856,7 @@ describe('the Guide screen', () => {
     expect(within(theBill()).getByText(`Left over from ${from}`)).toBeInTheDocument();
 
     // And the page says how much is still open in earlier chapters, and goes there.
-    await user.click(screen.getByRole('button', { name: /^\d+ steps? still open in an earlier chapter$/ }));
+    await user.click(screen.getByRole('button', { name: /^\d+ steps? still open in (an earlier chapter|earlier chapters)$/ }));
     expect(screen.queryByRole('heading', { name: view.chapters.find((c) => c.id === view.current)?.title })).toBeNull();
     expect(screen.getByRole('button', { name: 'Back to where you are' })).toBeInTheDocument();
   });
@@ -1330,5 +1452,78 @@ describe('a guide row in an opened part', () => {
     const decided = createView(GRAPH, state).byId.get(id) as VisibleNode;
     const row = screen.getAllByText(decided.title).map((el) => el.closest('li')).find(Boolean) as HTMLElement;
     expect(within(row).getByRole('group', { name: decided.decision?.prompt })).toBeInTheDocument();
+  });
+
+  /** The groups of buttons that record a choice (pressed or not) inside `root`. */
+  const recorders = (root: HTMLElement) =>
+    [...root.querySelectorAll('fieldset')].filter((f) => f.querySelector('button[aria-pressed]') !== null);
+
+  it('offers one set of buttons for a choice the route records, with the guide’s advice beside it', async () => {
+    const user = userEvent.setup();
+    const id = 'c4.no-no-and-thrice-no';
+    const before = stateThrough(id);
+    const decision = createView(GRAPH, before).byId.get(id)?.decision;
+    if (!decision) throw new Error('no choice on the step');
+    // Recorded, so the choice is off the handbill and the step is a row under Then.
+    const state = {
+      ...before,
+      unlocked: { c3: 1, c4: 1 },
+      decisions: { [decision.id]: { option: decision.options[0]?.id as string, at: 1 } },
+    };
+    render(<App store={seeded(state)} />);
+    await go('guide');
+    const then = screen.getByRole('region', { name: 'Then' });
+    const fold = within(then).queryByRole('button', { name: /^Show \d+ finished steps$/ });
+    if (fold) await user.click(fold);
+    const title = createView(GRAPH, state).byId.get(id)?.title as string;
+    const row = within(then).getByText(title).closest('li') as HTMLElement;
+    expect(within(row).getByRole('group', { name: decision.prompt })).toBeInTheDocument();
+    await user.click(within(row).getByRole('button', { name: 'How to do it' }));
+    expect(within(row).getByRole('button', { name: 'Show the best choice' })).toBeInTheDocument();
+    expect(recorders(row)).toHaveLength(1);
+    expect(within(row).queryByText('Tap what you chose to log it.')).toBeNull();
+  });
+
+  it('does the same on the handbill', async () => {
+    const user = userEvent.setup();
+    const state = GRAPH.mainline
+      .map((id) => stateThrough(id))
+      .find((st) => {
+        const top = recommend(createView(GRAPH, st), { limit: 1 })[0];
+        return top?.reason === 'decision' && top.node.status === 'done';
+      }) as CompanionState;
+    expect(state).toBeDefined();
+    const node = recommend(createView(GRAPH, state), { limit: 1 })[0]?.node as VisibleNode;
+    const upTo = GUIDE_CHAPTERS.slice(0, GUIDE_CHAPTERS.indexOf(node.chapter as (typeof GUIDE_CHAPTERS)[number]) + 1);
+    expect(upTo.length).toBeGreaterThan(0);
+    render(<App store={seeded({ ...state, unlocked: Object.fromEntries(upTo.map((c) => [c, 1])) })} />);
+    await go('guide');
+    const bill = screen.getByRole('region', { name: 'Remember your choice' });
+    await user.click(within(bill).getByRole('button', { name: 'How to do it' }));
+    expect(within(bill).getByRole('button', { name: 'Show the best choice' })).toBeInTheDocument();
+    expect(recorders(bill)).toHaveLength(1);
+    expect(within(bill).queryByText('Tap what you chose to log it.')).toBeNull();
+  });
+
+  it('follows the player again once a chapter picked ahead becomes where they are', async () => {
+    const user = userEvent.setup();
+    const at = GRAPH.mainline.indexOf(firstMainOf('c3'));
+    render(<App store={seeded({ ...stateThrough(GRAPH.mainline[at - 2] as string), unlocked: { c3: 1 } })} />);
+    await go('guide');
+    expect(screen.getByRole('heading', { name: 'Chapter II' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Other chapters' }));
+    await user.click(screen.getByRole('button', { name: /^Chapter III/ }));
+    expect(screen.getByRole('heading', { name: 'Chapter III' })).toBeInTheDocument();
+    expect(screen.queryByText('You are here')).toBeNull();
+
+    // The story reaches the chapter on this page (a backup from another device, restored here)...
+    await restore({ ...stateThrough(firstMainOf('c3')), unlocked: { c3: 1 } });
+    expect(screen.getAllByRole('heading', { name: 'Chapter III' })[0]).toHaveClass('text-[30px]');
+    expect(screen.getByText('You are here')).toBeInTheDocument();
+    // ...then moves on again: the page goes with it.
+    await restore(stateThrough(firstMainOf('c4')));
+    const c4 = GRAPH.chapters.find((c) => c.id === 'c4')?.title as string;
+    expect(screen.getAllByRole('heading', { name: c4 })[0]).toHaveClass('text-[30px]');
+    expect(screen.getByText('You are here')).toBeInTheDocument();
   });
 });
