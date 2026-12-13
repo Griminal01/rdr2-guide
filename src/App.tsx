@@ -42,6 +42,8 @@ export function App({ store }: { store?: KeyValueStore }) {
   const [mapUi, setMapUi] = useState<MapUi>(INITIAL_MAP_UI);
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
   const [sheet, setSheet] = useState<SheetId | null>(null);
+  // Goes up by one each time the Guide tab is tapped (wired to the tab in the next step).
+  const [home] = useState(0);
 
   // Where the page was when a sheet opened, and which button opened it, so
   // closing the sheet puts both back.
@@ -155,7 +157,7 @@ export function App({ store }: { store?: KeyValueStore }) {
                 {GUIDE_VIEWS.includes(current) && <GuideNav current={current} />}
                 {current === 'next' && <NextView companion={companion} actions={actions} />}
                 {current === 'route' && <RouteView view={view} actions={actions} />}
-                {current === 'guide' && <GuideView companion={companion} actions={actions} />}
+                {current === 'guide' && <GuideView companion={companion} actions={actions} home={home} />}
                 {current === 'audit' && <AuditView view={view} actions={actions} />}
                 {current === 'complete' && <CompletionView companion={companion} />}
                 {current === 'hunt' && <HuntView companion={companion} />}

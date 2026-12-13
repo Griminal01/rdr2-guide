@@ -125,9 +125,14 @@ export function locate(
   return null;
 }
 
+/** The chapter the Guide opens on: the one the player is in, or the last one reached once the story is done. */
+export function homeChapter(view: SpoilerSafeView): StoryChapter {
+  return (view.current ?? view.chapters.at(-1)?.id ?? 'c1') as StoryChapter;
+}
+
 /** Steps still available in chapters other than the current one: how many, and the first such chapter. */
 export function openElsewhere(view: SpoilerSafeView): { readonly count: number; readonly chapter: string | null } {
-  const home = view.current ?? view.chapters.at(-1)?.id ?? null;
+  const home = homeChapter(view);
   let count = 0;
   let chapter: string | null = null;
   for (const ch of view.chapters) {

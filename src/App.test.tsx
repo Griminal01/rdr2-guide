@@ -6,6 +6,7 @@ import { App } from './App';
 import type { ViewId } from './components/Header';
 import { GRAPH } from './data';
 import { createView, type VisibleNode } from './engine/graph';
+import { recommend } from './engine/recommender';
 import { createEmptyState } from './engine/state';
 import { STORAGE_KEY, type KeyValueStore } from './engine/storage';
 import type { CompanionState } from './engine/types';
@@ -45,6 +46,13 @@ function seeded(state: CompanionState): MemoryStore {
   store.setItem(STORAGE_KEY, JSON.stringify(state));
   return store;
 }
+
+const firstMainOf = (chapter: string): string =>
+  GRAPH.mainline.find((id) => GRAPH.nodes.get(id)?.chapter === chapter) as string;
+/** Chapter III reached, its guide still behind its gate (as in `e2e/mobile.spec.ts`). */
+const MID_C3_GATED = stateThrough('c3.a-short-walk-in-a-pretty-town');
+/** Two reached chapters whose guides are both still gated. */
+const MID_C4_GATED = stateThrough(firstMainOf('c4'));
 
 async function go(view: ViewId) {
   await act(async () => {
@@ -118,6 +126,18 @@ describe('Spoiler Firewall in the DOM', () => {
       await go(name);
       await expandAll();
     }
+    expect(imported).toEqual([]);
+  });
+
+  it.each([
+    ['Chapter III', MID_C3_GATED],
+    ['Chapter IV', MID_C4_GATED],
+  ])('never loads a reached chapter’s gated guide on the Guide (%s reached)', async (_, reached) => {
+    render(<App store={seeded(reached)} />);
+    await go('guide');
+    await expandAll();
+    expect(screen.getByText('Your progress shows you have reached it.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'How to do it' })).toBeNull();
     expect(imported).toEqual([]);
   });
 
@@ -203,14 +223,18 @@ describe('the Chapter II guide, open by default', () => {
       .filter((id) => GRAPH.nodes.get(id)?.chapter === 'c2')
       .map((id) => stateThrough(id))
       .find((st) => {
-        const next = createView(GRAPH, st).nodes.find((n) => n.isNextMain);
-        return next?.chapter === 'c2' && next.status === 'available' && Boolean(next.wait);
+        const view = createView(GRAPH, st);
+        const next = view.nodes.find((n) => n.isNextMain);
+        // Listed under "Then", so not the step on the handbill.
+        const top = recommend(view, { limit: 1 })[0];
+        return next?.chapter === 'c2' && next.status === 'available' && Boolean(next.wait) && top?.node.id !== next.id;
       }) as CompanionState;
     expect(point).toBeDefined();
     const next = createView(GRAPH, point).nodes.find((n) => n.isNextMain) as VisibleNode;
     render(<App store={seeded(point)} />);
     await go('guide');
-    const slipButton = screen.getAllByRole('button', { name: 'Tap to show mission name' })[0] as HTMLElement;
+    const then = screen.getByRole('region', { name: 'Then' });
+    const slipButton = within(then).getAllByRole('button', { name: 'Tap to show mission name' })[0] as HTMLElement;
     const row = slipButton.closest('li') as HTMLElement;
     expect(within(row).getByText(`Before it: ${next.wait}`)).toBeInTheDocument();
     expect(within(row).queryByRole('button', { name: 'How to do it' })).toBeNull();
@@ -257,6 +281,8 @@ describe('spoiler gates', () => {
     expect(screen.getByRole('heading', { name: 'Chapter II' })).toBeInTheDocument();
     expect(domText()).not.toContain('Chapter III');
 
+    await user.click(screen.getByRole('button', { name: 'Other chapters' }));
+    expect(domText()).not.toContain('Chapter III');
     await user.click(screen.getByRole('button', { name: 'Next part' }));
     expect(screen.getByRole('heading', { name: 'The next part is locked' })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Open the guide…' }));
@@ -266,14 +292,17 @@ describe('spoiler gates', () => {
     await user.click(screen.getByRole('button', { name: 'Open the guide…' }));
     await user.click(screen.getByRole('button', { name: 'Yes, open it' }));
     expect(await screen.findByRole('heading', { name: 'Chapter III' })).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText('Loading the guide…')).toBeNull());
     expect(imported).toEqual(['c3']);
     const saved = JSON.parse(store.getItem(STORAGE_KEY) as string) as CompanionState;
     expect(Object.keys(saved.unlocked)).toEqual(['c3']);
 
     // Only the most recently opened part can be locked, and locking it hides it at once.
+    await user.click(screen.getByRole('button', { name: 'Other chapters' }));
     await user.click(screen.getByRole('button', { name: 'Lock this part again' }));
     expect(screen.queryByRole('heading', { name: 'Chapter III' })).toBeNull();
-    expect(screen.getByRole('heading', { name: 'The next part is locked' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Chapter II' })).toBeInTheDocument();
+    expect(domText()).not.toContain('Chapter III');
     const relocked = JSON.parse(store.getItem(STORAGE_KEY) as string) as CompanionState;
     expect(relocked.unlocked).toEqual({});
   });
@@ -284,6 +313,7 @@ describe('spoiler gates', () => {
     for (const name of ALL_VIEWS) {
       await go(name);
       if (name === 'guide') {
+        await userEvent.setup().click(screen.getByRole('button', { name: 'Other chapters' }));
         await userEvent.setup().click(screen.getByRole('button', { name: 'Chapter III' }));
         await waitFor(() => expect(screen.queryByText('Loading the guide…')).toBeNull());
       }
@@ -308,9 +338,12 @@ describe('spoiler gates', () => {
     const user = userEvent.setup();
     render(<App store={seeded({ ...state, unlocked: { c3: 1 } })} />);
     await go('guide');
+    await user.click(screen.getByRole('button', { name: 'Other chapters' }));
     await user.click(screen.getByRole('button', { name: 'Chapter III' }));
     await waitFor(() => expect(screen.queryByText('Loading the guide…')).toBeNull());
-    const order = screen.getByRole('region', { name: 'Recommended order' });
+    // Opened ahead of the story, the chapter's whole order shows, every step sealed.
+    expect(screen.getByRole('button', { name: 'Look ahead' })).toHaveAttribute('aria-expanded', 'true');
+    const order = screen.getByRole('region', { name: 'Then' });
     const rows = within(order).queryAllByRole('listitem');
     const first = GRAPH.byChapter.get('c3')?.[0] as string;
     const title = GRAPH.nodes.get(first)?.title as string;
@@ -320,6 +353,282 @@ describe('spoiler gates', () => {
     const row = (buttons[0] as HTMLElement).closest('li') as HTMLElement;
     await user.click(buttons[0] as HTMLElement);
     expect(row.textContent).toContain(title);
+  });
+});
+
+describe('the Guide screen', () => {
+  // Runs after the gate tests above, which count the first import of each guide module.
+  const EARLY_C2 = stateThrough('c2.who-is-not-without-sin');
+  const MID_C2 = stateThrough('c2.the-spines-of-america');
+  const STORY_ONLY: CompanionState = {
+    ...createEmptyState(1),
+    completed: Object.fromEntries(GRAPH.mainline.map((id) => [id, 1])),
+  };
+  const HEADLINES = /^(Before it’s gone|Worth doing now|Remember your choice|Next in the story|Free time|Start a collection)$/;
+  const findBill = () => screen.queryByRole('region', { name: HEADLINES });
+  const theBill = () => {
+    const bill = findBill();
+    expect(bill, 'the handbill').not.toBeNull();
+    return bill as HTMLElement;
+  };
+  const then = () => screen.getByRole('region', { name: 'Then' });
+  const saved = (store: MemoryStore) => JSON.parse(store.getItem(STORAGE_KEY) as string) as CompanionState;
+
+  it('opens on the chapter you are in, with what to do now and how', async () => {
+    const user = userEvent.setup();
+    render(<App store={seeded(EARLY_C2)} />);
+    await go('guide');
+    expect(screen.getByRole('heading', { name: 'Chapter II' })).toBeInTheDocument();
+    expect(screen.getByText('You are here')).toBeInTheDocument();
+    const bill = screen.getByRole('region', { name: 'Next in the story' });
+    // Sealed: where it starts and how to do it could give the mission away.
+    expect(within(bill).queryByText('Where to find it')).toBeNull();
+    expect(within(bill).queryByRole('button', { name: 'How to do it' })).toBeNull();
+
+    await user.click(within(bill).getByRole('button', { name: 'Tap to show mission name' }));
+    expect(within(bill).getByText('Where to find it')).toBeInTheDocument();
+    await user.click(within(bill).getByRole('button', { name: 'How to do it' }));
+    expect(within(bill).getByRole('heading', { name: 'Tactics' })).toBeInTheDocument();
+  });
+
+  it('never lists the handbill’s step again under Then', async () => {
+    render(<App store={seeded(MID_C2)} />);
+    await go('guide');
+    const user = userEvent.setup();
+    const name = within(theBill()).getByRole('button', { name: /^Mark done: / }).getAttribute('aria-label') as string;
+    // Not behind the finished fold, and not among the steps ahead either.
+    await user.click(within(then()).getByRole('button', { name: /^Show \d+ finished steps$/ }));
+    await user.click(screen.getByRole('button', { name: 'Look ahead' }));
+    expect(within(theBill()).getAllByRole('button', { name })).toHaveLength(1);
+    expect(within(then()).queryAllByRole('button', { name })).toHaveLength(0);
+  });
+
+  it('folds finished steps away and keeps a step ticked on screen where it is', async () => {
+    const user = userEvent.setup();
+    render(<App store={seeded(MID_C2)} />);
+    await go('guide');
+    const finished = () => within(then()).queryAllByRole('button', { name: /^Mark not done: / }).length;
+    const before = finished();
+    const fold = within(then()).getByRole('button', { name: /^Show \d+ finished steps$/ });
+    const label = fold.textContent;
+    const tucked = Number(/\d+/.exec(label ?? '')?.[0]);
+
+    const tick = within(then())
+      .getAllByRole('button', { name: /^Mark done: / })
+      .find((b) => !/^Mark done: Story mission/.test(b.getAttribute('aria-label') ?? '')) as HTMLElement;
+    const name = (tick.getAttribute('aria-label') ?? '').replace('Mark done: ', '');
+    const row = tick.closest('li') as HTMLElement;
+    await user.click(tick);
+    expect(within(row).getByRole('button', { name: `Mark not done: ${name}` })).toBeInTheDocument();
+    expect(within(then()).getByRole('button', { name: /^Show \d+ finished steps$/ }).textContent).toBe(label);
+
+    await user.click(within(then()).getByRole('button', { name: /^Show \d+ finished steps$/ }));
+    expect(finished()).toBe(before + 1 + tucked);
+  });
+
+  it('keeps steps you have not reached out of the page until you look ahead, and sealed after', async () => {
+    const user = userEvent.setup();
+    const view = createView(GRAPH, MID_C2);
+    const visibleTitles = view.nodes.map((n) => n.title).join('\n');
+    render(<App store={seeded(MID_C2)} />);
+    await go('guide');
+    expect(screen.queryByText('Not reached yet')).toBeNull();
+    const line = screen.getByText(/^\d+ more steps unlock as you go\.$/);
+    const count = Number(/^\d+/.exec(line.textContent ?? '')?.[0]);
+    expect(count).toBeGreaterThan(0);
+
+    await user.click(screen.getByRole('button', { name: 'Look ahead' }));
+    expect(screen.getAllByText('Not reached yet')).toHaveLength(count);
+    const text = domText();
+    for (const node of GRAPH.nodes.values()) {
+      if (view.byId.has(node.id) || PLACE_NAMED.has(node.id) || visibleTitles.includes(node.title)) continue;
+      expect(text, node.id).not.toContain(node.title);
+    }
+  });
+
+  it('shows Chapter I’s steps from Other chapters, and comes back', async () => {
+    const user = userEvent.setup();
+    render(<App store={seeded(MID_C2)} />);
+    await go('guide');
+    await user.click(screen.getByRole('button', { name: 'Other chapters' }));
+    await user.click(screen.getByRole('button', { name: 'Chapter I' }));
+    expect(screen.getByRole('heading', { name: 'Chapter I' })).toBeInTheDocument();
+    expect(findBill()).toBeNull();
+    await user.click(within(then()).getByRole('button', { name: /^Show \d+ finished steps$/ }));
+    expect(within(then()).getAllByRole('button', { name: /^Mark not done: / }).length).toBeGreaterThan(2);
+
+    await user.click(screen.getByRole('button', { name: 'Back to where you are' }));
+    expect(screen.getByRole('heading', { name: 'Chapter II' })).toBeInTheDocument();
+    expect(findBill()).not.toBeNull();
+  });
+
+  it('carries each chapter’s missables check and the gang and camp folds', async () => {
+    const user = userEvent.setup();
+    render(<App store={seeded(MID_C2)} />);
+    await go('guide');
+    expect(screen.getByRole('heading', { name: 'Can be lost in this chapter' })).toBeInTheDocument();
+    for (const fold of [/^With the gang \(\d+ of \d+\)$/, /^Camp requests \(\d+ of \d+\)$/]) {
+      const button = screen.getByRole('button', { name: fold });
+      expect(button).toHaveAttribute('aria-expanded', 'false');
+      await user.click(button);
+      const rows = within(button.parentElement as HTMLElement).getAllByRole('listitem');
+      expect(rows.length).toBeGreaterThan(0);
+      expect(within(rows[0] as HTMLElement).getByRole('button', { name: 'Details' })).toBeInTheDocument();
+    }
+
+    // Chapter I has its own check, and no gang or camp folds.
+    await user.click(screen.getByRole('button', { name: 'Other chapters' }));
+    await user.click(screen.getByRole('button', { name: 'Chapter I' }));
+    expect(screen.getByRole('heading', { name: 'Can be lost in this chapter' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^With the gang/ })).toBeNull();
+  });
+
+  it('says the story is done and still hands out what is left', async () => {
+    const user = userEvent.setup();
+    const last = createView(GRAPH, STORY_ONLY).chapters.at(-1)?.title as string;
+    const { unmount } = render(<App store={seeded(STORY_ONLY)} />);
+    await go('guide');
+    expect(screen.getByRole('heading', { name: last })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'The story is done' })).toBeInTheDocument();
+    expect(screen.queryByText('You are here')).toBeNull();
+    const first = within(theBill()).getByRole('button', { name: /^Mark done: / });
+    const name = first.getAttribute('aria-label');
+    await user.click(first);
+    expect(within(theBill()).getByRole('button', { name: /^Mark done: / }).getAttribute('aria-label')).not.toBe(name);
+    unmount();
+
+    // Every step ticked and every choice recorded: nothing left to hand out.
+    const decisions = Object.fromEntries(
+      [...GRAPH.decisions.values()].map((d) => [d.def.id, { option: d.def.options[0]?.id as string, at: 1 }]),
+    );
+    const everything = { ...STORY_ONLY, completed: Object.fromEntries(GRAPH.order.map((id) => [id, 1])), decisions };
+    render(<App store={seeded(everything)} />);
+    await go('guide');
+    expect(screen.getByRole('heading', { name: 'The story is done' })).toBeInTheDocument();
+    expect(findBill()).toBeNull();
+  });
+
+  it('follows you into the next chapter when the story moves on', async () => {
+    const user = userEvent.setup();
+    const at = GRAPH.mainline.indexOf(firstMainOf('c3'));
+    render(<App store={seeded(stateThrough(GRAPH.mainline[at - 2] as string))} />);
+    await go('guide');
+    expect(screen.getByRole('heading', { name: 'Chapter II' })).toBeInTheDocument();
+    for (let i = 0; i < 60 && !screen.queryByRole('heading', { name: 'Chapter III' }); i++) {
+      await user.click(within(theBill()).getByRole('button', { name: /^Mark done: / }));
+    }
+    expect(screen.getByRole('heading', { name: 'Chapter III' })).toBeInTheDocument();
+    expect(screen.getByText('Your progress shows you have reached it.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Open the guide' })).toBeInTheDocument();
+  });
+
+  it('keeps the handbill and says so when filters hide every row', async () => {
+    const user = userEvent.setup();
+    render(<App store={seeded(MID_C2)} />);
+    await go('guide');
+    await user.click(screen.getByRole('button', { name: 'Search and filter' }));
+    await user.click(screen.getByRole('button', { name: 'Only graves' }));
+    await user.click(screen.getByRole('button', { name: 'Missables only' }));
+    await user.click(screen.getByRole('button', { name: 'Done' }));
+    expect(screen.getByText('Nothing here matches your filters.')).toBeInTheDocument();
+    expect(within(theBill()).getByRole('button', { name: /^Mark done: / })).toBeInTheDocument();
+    const banner = screen.getByText('Filtered:').closest('[role="status"]') as HTMLElement;
+    await user.click(within(banner).getByRole('button', { name: 'Clear' }));
+    expect(screen.queryByText('Nothing here matches your filters.')).toBeNull();
+  });
+
+  it('puts the choice on the handbill when the next thing is to record one', async () => {
+    const user = userEvent.setup();
+    const state = GRAPH.mainline
+      .map((id) => stateThrough(id))
+      .find((st) => {
+        const top = recommend(createView(GRAPH, st), { limit: 1 })[0];
+        return top?.reason === 'decision' && top.node.status === 'done';
+      }) as CompanionState;
+    expect(state).toBeDefined();
+    const decision = recommend(createView(GRAPH, state), { limit: 1 })[0]?.node.decision;
+    if (!decision) throw new Error('no decision on the handbill');
+    const store = seeded(state);
+    render(<App store={store} />);
+    await go('guide');
+    const group = within(theBill()).getByRole('group', { name: decision.prompt });
+    expect(within(theBill()).queryByRole('button', { name: /^Mark done/ })).toBeNull();
+    await user.click(within(group).getAllByRole('button')[0] as HTMLElement);
+    expect(saved(store).decisions[decision.id]?.option).toBe(decision.options[0]?.id);
+    expect(within(theBill()).queryByRole('group', { name: decision.prompt })).toBeNull();
+  });
+
+  it('shows a reached chapter’s steps and a one-tap gate while its guide is locked', async () => {
+    const user = userEvent.setup();
+    const store = seeded(MID_C3_GATED);
+    const view = createView(GRAPH, MID_C3_GATED);
+    render(<App store={store} />);
+    await go('guide');
+    // The page's heading (the last-chance card below it names the chapter too).
+    expect(screen.getAllByRole('heading', { name: 'Chapter III' })[0]).toHaveClass('text-[30px]');
+    expect(screen.getByText('Your progress shows you have reached it.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'How to do it' })).toBeNull();
+    // Its steps, from the view: what is open in the chapter is listed.
+    const open = view.nodes.find((n) => n.chapter === 'c3' && n.status === 'available' && !n.isNextMain && n.kind !== 'grave');
+    if (open) expect(within(then()).getAllByText(open.title).length).toBeGreaterThan(0);
+    // The line of the earlier gated guide test: no import before the tap (see above). The tap opens it.
+    await user.click(screen.getByRole('button', { name: 'Open the guide' }));
+    expect((await screen.findAllByRole('button', { name: 'How to do it' })).length).toBeGreaterThan(0);
+    expect(imported).toContain('c3');
+    expect(Object.keys(saved(store).unlocked)).toEqual(['c3']);
+  });
+
+  it('opens every reached part up to here with one tap, and nothing past it', async () => {
+    const user = userEvent.setup();
+    const store = seeded(MID_C4_GATED);
+    render(<App store={store} />);
+    await go('guide');
+    expect(screen.getByRole('heading', { name: GRAPH.chapters.find((c) => c.id === 'c4')?.title })).toBeInTheDocument();
+    expect(imported).not.toContain('c4');
+    await user.click(screen.getByRole('button', { name: 'Open the guide up to here' }));
+    await waitFor(() => expect(imported).toEqual(['c3', 'c4']));
+    expect(Object.keys(saved(store).unlocked).sort()).toEqual(['c3', 'c4']);
+    expect((await screen.findAllByRole('button', { name: 'How to do it' })).length).toBeGreaterThan(0);
+  });
+
+  it('falls back to where you are when the page you chose is gone', async () => {
+    const user = userEvent.setup();
+    render(<App store={seeded(MID_C2)} />);
+    await go('guide');
+    await user.click(screen.getByRole('button', { name: 'Other chapters' }));
+    await user.click(screen.getByRole('button', { name: 'Next part' }));
+    await user.click(screen.getByRole('button', { name: 'Open the guide…' }));
+    await user.click(screen.getByRole('button', { name: 'Yes, open it' }));
+    expect(await screen.findByRole('heading', { name: 'Chapter III' })).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText('Loading the guide…')).toBeNull());
+    expect(screen.getByRole('button', { name: 'Back to where you are' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Other chapters' }));
+    await user.click(screen.getByRole('button', { name: 'Lock this part again' }));
+    expect(screen.getByRole('heading', { name: 'Chapter II' })).toBeInTheDocument();
+    expect(findBill()).not.toBeNull();
+  });
+
+  it('says where a leftover on the handbill comes from', async () => {
+    const user = userEvent.setup();
+    const store = new MemoryStore();
+    render(<App store={store} />);
+    await go('guide');
+    await user.click(screen.getByRole('button', { name: 'Part 4' }));
+    await user.click(screen.getByRole('button', { name: 'Catch up to part 4' }));
+    await waitFor(() => expect(screen.queryByText('Loading the guide…')).toBeNull());
+    // The catch-up card stays while the page follows the player into part 4.
+    expect(screen.getByRole('heading', { name: 'Caught up' })).toBeInTheDocument();
+    const view = createView(GRAPH, saved(store));
+    expect(screen.getByRole('heading', { name: view.chapters.find((c) => c.id === view.current)?.title })).toBeInTheDocument();
+    const top = recommend(view, { limit: 1 })[0];
+    expect(top?.node.chapter).not.toBe(view.current);
+    const from = view.chapters.find((c) => c.id === top?.node.chapter)?.title as string;
+    expect(within(theBill()).getByText(`Left over from ${from}`)).toBeInTheDocument();
+
+    // And the page says how much is still open in earlier chapters, and goes there.
+    await user.click(screen.getByRole('button', { name: /^\d+ steps? still open in an earlier chapter$/ }));
+    expect(screen.queryByRole('heading', { name: view.chapters.find((c) => c.id === view.current)?.title })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Back to where you are' })).toBeInTheDocument();
   });
 });
 
@@ -345,7 +654,8 @@ describe('map drawers', () => {
     await user.click(button);
 
     await waitFor(() => expect(screen.getByRole('link', { name: tab })).toHaveAttribute('aria-current', 'page'));
-    await waitFor(() => expect(document.activeElement?.tagName).toBe('LI'));
+    // A row, or the handbill when the step is the one to do now.
+    await waitFor(() => expect(['LI', 'SECTION']).toContain(document.activeElement?.tagName));
     expect(document.activeElement?.textContent).toContain(label);
   });
 
@@ -608,9 +918,10 @@ describe('pinned goals', () => {
     render(<App store={store} />);
     expect(domText()).not.toContain(next);
     const number = GRAPH.mainNumber.get(view.nextMain as string);
-    expect(screen.getByRole('button', { name: `Unpin goal: Story mission ${number}` })).toBeInTheDocument();
+    const strip = screen.getByRole('banner');
+    expect(within(strip).getByRole('button', { name: `Unpin goal: Story mission ${number}` })).toBeInTheDocument();
     await user.click(screen.getAllByRole('button', { name: 'Tap to show mission name' })[0] as HTMLElement);
-    expect(screen.getByRole('button', { name: `Unpin goal: ${next}` })).toBeInTheDocument();
+    expect(within(strip).getByRole('button', { name: `Unpin goal: ${next}` })).toBeInTheDocument();
   });
 
   it('counts, never names, a pin outside the view', () => {

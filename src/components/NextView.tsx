@@ -1,21 +1,13 @@
 import { useId, useState } from 'react';
-import { preFinaleAudit, recommend, type Recommendation, type RecommendationReason } from '../engine/recommender';
+import { preFinaleAudit, recommend } from '../engine/recommender';
 import type { Companion } from '../state/useCompanion';
-import { AuditCard } from './AuditView';
+import { AuditCard } from './AuditCard';
 import { CatchUp, catchUpParts } from './CatchUp';
-import { accessibleName, kindLabel, NodeTitle, useReveal } from './reveal';
+import { Handbill } from './Handbill';
+import { kindLabel, NodeTitle } from './reveal';
 import { TickButton, type StepActions } from './StepRow';
-import { btnPrimary, Card, ReasonChip, SectionTitle, TickMark } from './ui';
-import { WhereToFind, WhereToFindFold } from './whereToFind';
-
-/** What the handbill announces, by why the step comes first. */
-const HEADLINE: Readonly<Record<RecommendationReason, string>> = {
-  missable: 'Before it’s gone',
-  'high-value': 'Worth doing now',
-  decision: 'Remember your choice',
-  story: 'Next in the story',
-  side: 'Free time',
-};
+import { Card, ReasonChip, SectionTitle } from './ui';
+import { WhereToFindFold } from './whereToFind';
 
 export function NextView({ companion, actions }: { companion: Companion; actions: StepActions }) {
   const { view } = companion;
@@ -49,7 +41,7 @@ export function NextView({ companion, actions }: { companion: Companion; actions
           <p className="text-paper">Every story mission is ticked off. Well ridden.</p>
         </Card>
       ) : (
-        first && <Handbill key={first.node.id} rec={first} actions={actions} />
+        first && <Handbill key={first.node.id} rec={first} actions={actions} companion={companion} />
       )}
 
       {rest.length > 0 && (
@@ -95,51 +87,6 @@ export function NextView({ companion, actions }: { companion: Companion; actions
         </section>
       )}
     </div>
-  );
-}
-
-/**
- * The one thing to do now, printed like a handbill: what kind of next it is
- * in wood type, the step itself (its name sealed if it is the next story
- * mission), why, and a full-width button to tick it off.
- */
-function Handbill({ rec, actions }: { rec: Recommendation; actions: StepActions }) {
-  const headingId = useId();
-  const { isHidden } = useReveal();
-  const { node } = rec;
-  const missable = rec.reason === 'missable';
-  return (
-    <section
-      aria-labelledby={headingId}
-      className={`bill-in rounded-xl border p-1 ${missable ? 'border-crimson' : 'border-brass-deep'} bg-card`}
-    >
-      <div className={`rounded-[9px] border px-4 pt-4 pb-4 ${missable ? 'border-crimson/45' : 'border-brass-deep/45'}`}>
-        <p className="text-[15px] text-mute italic">{kindLabel(node)}</p>
-        <h2 id={headingId} className={`mt-1 font-display text-[34px] leading-[1.05] ${missable ? 'text-crimson-ink' : 'text-brass'}`}>
-          {node.collection && (rec.reason === 'side' || rec.reason === 'high-value') ? 'Start a collection' : HEADLINE[rec.reason]}
-        </h2>
-        <div className="mt-3 flex flex-col text-[22px] leading-snug">
-          <NodeTitle node={node} className="font-semibold text-ink" />
-        </div>
-        <p className="mt-2 text-paper">{rec.detail}</p>
-        {rec.extras.map((e) => (
-          <p key={e} className="mt-1 text-[15px] text-mute">
-            {e}
-          </p>
-        ))}
-        <WhereToFind node={node} />
-        <button
-          type="button"
-          aria-pressed={false}
-          aria-label={`Mark done: ${accessibleName(node, isHidden(node))}`}
-          onClick={() => actions.setDone(node.id, true)}
-          className={`${btnPrimary} mt-4 h-12 w-full text-[18px]`}
-        >
-          <TickMark />
-          Mark done
-        </button>
-      </div>
-    </section>
   );
 }
 

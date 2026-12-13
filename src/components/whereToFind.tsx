@@ -1,6 +1,6 @@
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
 import type { VisibleNode } from '../engine/graph';
-import { isChapterOpen, openGuides, type GuideChapterId, type ResolvedStep } from '../data/chapters';
+import { isChapterOpen, openGuides, type GuideChapterId, type ResolvedGuide, type ResolvedStep } from '../data/chapters';
 import { SECTIONS } from '../data/completion';
 import type { ChecklistSection } from '../data/model';
 import { spotXY, type Spot } from '../data/places';
@@ -21,6 +21,8 @@ import { Disclosure } from './ui';
 interface GuideStepRef {
   readonly chapter: GuideChapterId;
   readonly step: ResolvedStep;
+  /** The whole guide the step is in, for its choices. */
+  readonly guide: ResolvedGuide;
 }
 
 interface GuideSteps {
@@ -36,7 +38,7 @@ export function GuideStepsProvider({ unlocked, children }: { unlocked: Readonly<
   const value = useMemo(() => {
     const steps = new Map<string, GuideStepRef>();
     for (const [chapter, guide] of guides) {
-      for (const entry of guide.order) if (entry.type === 'step') steps.set(entry.node, { chapter, step: entry });
+      for (const entry of guide.order) if (entry.type === 'step') steps.set(entry.node, { chapter, step: entry, guide });
     }
     return { steps, unlocked };
     // `guides` is rebuilt on every render; the set of loaded guides is what matters.
