@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { KeyValueStore } from './engine/storage';
 import type { VisibleNode } from './engine/graph';
 import { overallProgress } from './data/progress';
@@ -14,13 +14,17 @@ import { FocusContext, type FocusApi, type FocusRequest } from './components/foc
 import { GuideView } from './components/GuideView';
 import { BottomTabs, GuideNav, Header, TABS, VIEWS, type SheetId, type ViewId } from './components/Header';
 import { HuntView } from './components/HuntView';
-import { INITIAL_MAP_UI, MapView, type MapUi } from './components/MapView';
+import { INITIAL_MAP_UI, type MapUi } from './components/mapUi';
 import { NextView } from './components/NextView';
 import { PinnedStrip, PinsContext, type PinsApi } from './components/pins';
 import { RevealContext, isTitleHidden, type RevealApi } from './components/reveal';
 import { RouteView } from './components/RouteView';
 import { GuideStepsProvider } from './components/whereToFind';
 import type { StepActions } from './components/StepRow';
+
+// The map's drawing and its outlines are the heaviest part of the app: they
+// load when the Map tab first opens (and are precached for offline use).
+const MapView = lazy(() => import('./components/MapView').then((m) => ({ default: m.MapView })));
 
 const viewFromHash = (): ViewId => {
   const id = window.location.hash.slice(1);
@@ -156,7 +160,11 @@ export function App({ store }: { store?: KeyValueStore }) {
                 {current === 'complete' && <CompletionView companion={companion} />}
                 {current === 'hunt' && <HuntView companion={companion} />}
                 {current === 'challenges' && <ChallengesView companion={companion} />}
-                {current === 'map' && <MapView companion={companion} actions={actions} ui={mapUi} setUi={setMapUi} />}
+                {current === 'map' && (
+                  <Suspense fallback={<p className="text-mute">Loading the map…</p>}>
+                    <MapView companion={companion} actions={actions} ui={mapUi} setUi={setMapUi} />
+                  </Suspense>
+                )}
               </main>
               <footer
                 hidden={sheet !== null}

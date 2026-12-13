@@ -39,7 +39,7 @@ async function seed(page: Page, value: string | null): Promise<void> {
 async function open(page: Page, view: (typeof VIEWS)[number]): Promise<void> {
   await page.goto(`./#${view}`);
   await expect(page.getByRole('heading', { name: 'RDR2 Guide' })).toBeVisible();
-  await expect(page.getByText('Loading the guide…')).toHaveCount(0);
+  await expect(page.getByText(/^Loading the (map|guide)…$/)).toHaveCount(0);
 }
 
 /**
@@ -220,6 +220,8 @@ test.describe('sheets never trap the page', () => {
       const link = bottomTabs(page).getByRole('link', { name: tab, exact: true });
       await tap(page, link);
       await expect(link).toHaveAttribute('aria-current', 'page');
+      // The map and the guides load on first use: measure the page once they're in.
+      await expect(page.getByText(/^Loading the (map|guide)…$/)).toHaveCount(0);
       await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
       await expectSwipeScrolls(page, `${tab} after sheets`);
       await expectNoHorizontalOverflow(page, `${tab} after sheets`);

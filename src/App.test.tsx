@@ -51,8 +51,9 @@ async function go(view: ViewId) {
     window.location.hash = `#${view}`;
     window.dispatchEvent(new HashChangeEvent('hashchange'));
   });
-  // Lazily loaded guides finish loading.
+  // Lazily loaded guides and the map finish loading.
   await waitFor(() => expect(screen.queryByText('Loading the guide…')).toBeNull());
+  await waitFor(() => expect(screen.queryByText('Loading the map…')).toBeNull());
 }
 
 /**
@@ -622,3 +623,35 @@ describe('where to find a step', () => {
   });
 });
 
+
+describe('the map', () => {
+  it('opens on your camp and this stretch’s ride, and the ride list jumps to each stop', async () => {
+    const user = userEvent.setup();
+    render(<App store={seeded(stateThrough('c2.the-first-shall-be-last'))} />);
+    await go('map');
+    const ride = (await screen.findByRole('heading', { name: 'Your ride' })).closest('div')?.parentElement as HTMLElement;
+    expect(within(ride).getByText(/^6 stops in this stretch of free time, then the next story mission/)).toBeInTheDocument();
+    expect(within(ride).getByText('A Test of Faith')).toBeInTheDocument();
+    // The next story mission is in the ride by its kind only, until tapped.
+    expect(within(ride).getByRole('button', { name: 'Tap to show mission name' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Stop 1 of your ride: A Test of Faith/ })).toBeInTheDocument();
+
+    await user.click(within(ride).getAllByRole('button', { name: 'Show on map' })[0] as HTMLElement);
+    expect(await screen.findByRole('heading', { name: 'A Test of Faith', level: 2 })).toBeInTheDocument();
+
+    // Taken off the map, the ride's numbers go with it.
+    await user.click(within(ride).getByRole('button', { name: 'On the map' }));
+    expect(within(ride).getByRole('button', { name: 'Off the map' })).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.queryByRole('button', { name: /^Stop 1 of your ride/ })).toBeNull();
+  });
+
+  it('zooms out no further than the whole map', async () => {
+    const user = userEvent.setup();
+    render(<App store={seeded(stateThrough('c2.the-first-shall-be-last'))} />);
+    await go('map');
+    await user.click(screen.getByRole('button', { name: 'Show the whole map' }));
+    expect(screen.getByRole('button', { name: 'Zoom out' })).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: 'Zoom in' }));
+    expect(screen.getByRole('button', { name: 'Zoom out' })).toBeEnabled();
+  });
+});

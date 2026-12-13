@@ -34,6 +34,26 @@
   --color-blood: #b2402f;
   --color-blood-deep: #7d241d;
   --color-sage: #a9d49a;
+  /*
+   * The map: a survey chart under the same lamp. Terrain is told apart by
+   * tone and by a fine texture, never by bright colour, so the pins on top
+   * keep the colour for themselves.
+   */
+  --color-sea: #10232a;
+  --color-land: #33331f;
+  --color-plains: #3a3a25;
+  --color-forest: #253726;
+  --color-mountains: #45494c;
+  --color-swamp: #23362e;
+  --color-desert: #4c3d28;
+  --color-water: #2b5463;
+  --color-water-edge: #4a7a89;
+  /* Pin colours, one per map layer (the rest reuse the palette above). */
+  --color-pin-side: #d0813f;
+  --color-pin-legendary: #b893e0;
+  --color-pin-hideout: #e8735f;
+  --color-pin-memorial: #cfc6ba;
+  --color-pin-service: #8fa3ad;
   /* Ultra: 19th-century wood type, for the few things that are announced. */
   --font-display: 'Ultra', 'Rockwell', Georgia, serif;
   /* Newsreader: a newspaper text face drawn for screens, for everything else. */

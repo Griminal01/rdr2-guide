@@ -35,11 +35,17 @@ where you are in the story and shows only what you have reached.
   "stop & do this" detours, companion activities and camp requests. Chapter II
   is open; each later part opens only when you confirm, one at a time, and its
   file is not even loaded until then.
-- **Offline map and route bundler.** A pan-and-zoom sketch map of the five
-  regions with pins for what you still have to do in the parts you have
-  opened. Tap a pin for a drawer that jumps straight to the entry. Below it,
-  the route bundler groups every unfinished task by region and place, busiest
-  first, so one ride can clear a cluster.
+- **Offline map.** A survey chart drawn from the game's own zone and track
+  data: the real coastline, state borders, districts shaded by terrain
+  (snowy Grizzlies, forest, plains, swamp, desert), lakes and rivers, and the
+  railways. It opens on your camp and this stretch's ride, with a pin for
+  everything still to do in the parts you have opened, each with its own
+  symbol. Pinch, drag, double-tap or use the buttons and keys; tap a pin for a
+  drawer that jumps straight to the entry.
+- **Your ride.** The stops in this stretch of free time drawn as a numbered
+  route from camp to the next story mission, with the distance of each leg.
+- **Route bundler.** Every unfinished task grouped by region and place,
+  busiest first, so one ride can clear a cluster.
 - **Hunting.** Pearson's seven satchels with a combined "pelts still needed"
   tracker, every Fence talisman and trinket with "do not sell" alerts for the
   jewellery they need, and a clean-kill weapon matrix.

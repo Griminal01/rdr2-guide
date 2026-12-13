@@ -202,6 +202,10 @@ Writing guides and reference data (`src/data/chapters/`, `hunting.ts`,
 - Positions come from the gazetteer (`src/data/places.ts`): data refers to a
   place id plus an optional nudge, never raw coordinates. Positions are
   approximate and hand-placed; nothing is traced from map artwork.
+- The map's outlines (`src/data/mapGeometry.ts`) are generated from the
+  game's own zone and track data by `scripts/build-map-geometry.py`. Never
+  edit that file by hand; re-run the script. Every place must lie on the land
+  and inside its own state by those borders (`places.geometry.test.ts`).
 - Ids of checklist entries, satchels, trinkets and guide extras are saved in
   the player's ticks, so they are permanent, like node ids.
 - Each data file cites its sources in its header; single-source claims are
@@ -279,6 +283,11 @@ A ledger read by lamplight: dark baize green, cream ink, brass.
   through (`struck`). Hidden names sit behind a sealed slip (`slip`, `Seal`).
 - One moment of motion: the handbill settles in (`bill-in`). Nothing else
   animates on its own.
+- The map is a survey chart under the same lamp: terrain is told apart by
+  tone and a faint texture (the `sea`, `land`, `plains`, `forest`,
+  `mountains`, `swamp`, `desert` and `water` tokens), so the pins keep the
+  colour. Every pin layer has its own symbol as well as its colour, and names
+  on the map never sit on a pin or a control.
 - A label that follows a chapter title must not begin with I or V: the DOM
   sweep reads the text run together, and "Chapter II" + "In…" spells a later
   chapter.

@@ -18,32 +18,17 @@ import {
   PLACE_BY_ID,
   PLACES,
   REGION_NAME,
-  REGION_SHAPES,
   REGIONS,
   spotXY,
   type Place,
-  type Point,
   type Region,
   type Spot,
 } from './places';
+import { regionAt } from './areas';
 import type { NodeKind } from '../engine/types';
 
-export const PIN_LAYERS = [
-  { id: 'story', label: 'Story' },
-  { id: 'side', label: 'Side steps' },
-  { id: 'detour', label: 'Detours' },
-  { id: 'legendary', label: 'Legendaries' },
-  { id: 'hideout', label: 'Hideouts' },
-  { id: 'collectible', label: 'Collectibles' },
-  { id: 'memorial', label: 'Memorials' },
-  { id: 'pelt', label: 'Pelts needed' },
-  { id: 'service', label: 'Trappers & fences' },
-] as const;
-
-export type PinLayer = (typeof PIN_LAYERS)[number]['id'];
-
-/** Layers shown until the player changes them. */
-export const DEFAULT_LAYERS: readonly PinLayer[] = ['story', 'side', 'detour', 'legendary', 'hideout', 'memorial', 'pelt'];
+export { DEFAULT_LAYERS, PIN_LAYERS, guideExtraId, type PinLayer } from './pinLayers';
+import { guideExtraId, PIN_LAYERS, type PinLayer } from './pinLayers';
 
 export type PinTarget =
   | {
@@ -73,10 +58,6 @@ export interface MapPin {
   readonly target: PinTarget;
 }
 
-/** Check ids for a guide's extras (detours, companion activities, camp requests). */
-export const guideExtraId = (chapter: GuideChapterId, kind: 'interlude' | 'companion' | 'request', id: string): string =>
-  `guide.${chapter}.${kind}.${id}`;
-
 const SECTION_LAYER: Readonly<Record<string, PinLayer>> = {
   'legendary-animals': 'legendary',
   'legendary-fish': 'legendary',
@@ -88,16 +69,6 @@ const SECTION_LAYER: Readonly<Record<string, PinLayer>> = {
   dreamcatchers: 'collectible',
 };
 
-/** Even-odd ray cast: is (x, y) inside the closed ring? */
-function inside(x: number, y: number, ring: readonly Point[]): boolean {
-  let hit = false;
-  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-    const [xi, yi] = ring[i] as Point;
-    const [xj, yj] = ring[j] as Point;
-    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) hit = !hit;
-  }
-  return hit;
-}
 
 const NAMED = PLACES.filter((p) => p.kind !== 'area');
 
@@ -111,7 +82,7 @@ function at(spot: Spot): { x: number; y: number; region: Region; place: string }
   const base = PLACE_BY_ID.get(spot.place);
   if (!base) throw new RangeError(`Unknown place "${spot.place}"`);
   const { x, y } = spotXY(spot);
-  const region = REGION_SHAPES.find((r) => inside(x, y, r.points))?.region ?? base.region;
+  const region = regionAt(x, y) ?? base.region;
   if (region === base.region) return { x, y, region, place: base.name };
   let near = base;
   let best = Infinity;

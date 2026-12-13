@@ -13,7 +13,7 @@ import {
   type ResolvedStep,
 } from '../data/chapters';
 import type { CampRequest, CompanionActivity, GuideChoice, GuideReminder, Interlude } from '../data/chapters/types';
-import { guideExtraId } from '../data/mapPins';
+import { guideExtraId } from '../data/pinLayers';
 import type { Companion } from '../state/useCompanion';
 import { useGuides } from '../state/useLazy';
 import { isFocused, useFocus, useFocusTarget } from './focus';
