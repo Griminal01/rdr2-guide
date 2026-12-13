@@ -49,7 +49,7 @@ interface Found extends GuideStepRef {
   readonly list: ChecklistSection | null;
 }
 
-function useGuideStep(node: VisibleNode): Found | null {
+export function useGuideStep(node: VisibleNode): Found | null {
   const { steps, unlocked } = useContext(GuideStepsContext);
   const { isHidden } = useReveal();
   const ref = isHidden(node) ? undefined : steps.get(node.id);
@@ -58,7 +58,7 @@ function useGuideStep(node: VisibleNode): Found | null {
   return { ...ref, list: list && isChapterOpen(unlocked, list.unlock) ? list : null };
 }
 
-const linkClass = 'tap -ml-1 inline-flex items-center gap-1 self-start rounded-lg px-1 text-left text-[15px] font-semibold text-sky';
+export const linkClass = 'tap -ml-1 inline-flex items-center gap-1 self-start rounded-lg px-1 text-left text-[15px] font-semibold text-sky';
 
 /** Centres the map on a spot and, given its pin key, opens that pin. */
 export function MapLink({ spot, pinKey }: { spot: Spot; pinKey?: string }) {
@@ -81,7 +81,26 @@ export function MapLink({ spot, pinKey }: { spot: Spot; pinKey?: string }) {
 /** The key a checklist section answers to when something jumps to it. */
 export const sectionKey = (id: string): string => `section:${id}`;
 
-const count = (section: ChecklistSection): number => section.groups.reduce((n, g) => n + g.items.length, 0);
+export const sectionCount = (section: ChecklistSection): number => section.groups.reduce((n, g) => n + g.items.length, 0);
+
+/**
+ * What to say about a stranger's map marker.
+ * White "?" icons, two player sources:
+ *   https://www.reddit.com/r/RDR2/comments/omw726/can_u_see_side_missions_on_the_map/
+ *   https://steamcommunity.com/app/1174180/discussions/0/600790523214676291/
+ * medium confidence: "only once you're close" from one forum thread:
+ *   https://gtaforums.com/topic/919855-is-my-game-supposed-to-be-so-empty/
+ * Follow-ups 24-48 hours later, some only by day or by night:
+ *   https://www.powerpyx.com/red-dead-redemption-2-all-stranger-locations-map/
+ */
+export function StrangersHint() {
+  return (
+    <p className="text-[15px] text-mute">
+      Strangers show as a white ? on the in-game map, often only once you’re close. No marker? Give it a day or two after
+      the last part, or try another time of day.
+    </p>
+  );
+}
 
 function Where({ found, node }: { found: Found; node: VisibleNode }) {
   const { jump } = useFocus();
@@ -89,19 +108,7 @@ function Where({ found, node }: { found: Found; node: VisibleNode }) {
   return (
     <>
       <p className="text-[15px] text-paper">{step.start.text}</p>
-      {node.kind === 'stranger' && (
-        // White "?" icons, two player sources:
-        //   https://www.reddit.com/r/RDR2/comments/omw726/can_u_see_side_missions_on_the_map/
-        //   https://steamcommunity.com/app/1174180/discussions/0/600790523214676291/
-        // medium confidence: "only once you're close" from one forum thread:
-        //   https://gtaforums.com/topic/919855-is-my-game-supposed-to-be-so-empty/
-        // Follow-ups 24-48 hours later, some only by day or by night:
-        //   https://www.powerpyx.com/red-dead-redemption-2-all-stranger-locations-map/
-        <p className="text-[15px] text-mute">
-          Strangers show as a white ? on the in-game map, often only once you’re close. No marker? Give it a day or
-          two after the last part, or try another time of day.
-        </p>
-      )}
+      {node.kind === 'stranger' && <StrangersHint />}
       <div className="flex flex-wrap gap-x-4">
         {step.start.spot && <MapLink spot={step.start.spot} pinKey={nodePin(node.id)} />}
         <button type="button" onClick={() => jump({ view: 'guide', chapter, key: nodePin(node.id) })} className={linkClass}>
@@ -113,7 +120,7 @@ function Where({ found, node }: { found: Found; node: VisibleNode }) {
             onClick={() => jump({ view: 'complete', section: list.id, key: sectionKey(list.id) })}
             className={linkClass}
           >
-            See all {count(list)} on the 100% tab
+            See all {sectionCount(list)} on the 100% tab
           </button>
         )}
       </div>

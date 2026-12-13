@@ -1,7 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
-import type { VisibleNode } from '../engine/graph';
-import { missableDetail } from '../engine/recommender';
-import { KIND_LABEL, type CompanionState } from '../engine/types';
+import { useEffect, useState } from 'react';
 import {
   GUIDE_CHAPTERS,
   gateLabel,
@@ -12,15 +9,15 @@ import {
   type ResolvedGuide,
   type ResolvedStep,
 } from '../data/chapters';
-import type { CampRequest, CompanionActivity, GuideChoice, GuideReminder, Interlude } from '../data/chapters/types';
 import { guideExtraId } from '../data/pinLayers';
+import { pageEntries } from '../state/guidePage';
 import type { Companion } from '../state/useCompanion';
 import { useGuides } from '../state/useLazy';
-import { isFocused, useFocus, useFocusTarget } from './focus';
-import { useReveal } from './reveal';
-import { TickButton, type StepActions } from './StepRow';
-import { MapLink } from './whereToFind';
-import { btn, btnPrimary, Card, CheckButton, Chip, Disclosure, plural, Seal, SectionTitle, slip, struck } from './ui';
+import { useFocus } from './focus';
+import { CompanionRow, ErrandRow, isChecked, RequestRow } from './GuideExtras';
+import { GuideStep } from './GuideSteps';
+import type { StepActions } from './StepRow';
+import { btn, btnPrimary, Card, plural, SectionTitle } from './ui';
 
 /**
  * The chapter guides. Chapter II is open from the start; every later part
@@ -172,16 +169,6 @@ function GateCard({ gate, reached, onOpen }: { gate: GuideChapterId; reached: bo
   );
 }
 
-const ownRecord = (state: CompanionState, id: string) =>
-  Object.hasOwn(state.decisions, id) ? state.decisions[id] : undefined;
-
-const isChecked = (state: CompanionState, id: string) => Object.hasOwn(state.checks, id);
-
-function reminderActive(r: GuideReminder, state: CompanionState): boolean {
-  const rec = ownRecord(state, r.choice);
-  return rec !== undefined && (!r.options || r.options.includes(rec.option));
-}
-
 function GuideBody({
   guide,
   companion,
@@ -205,6 +192,7 @@ function GuideBody({
     ...guide.companions.map((c) => guideExtraId(guide.chapter, 'companion', c.id)),
     ...guide.campRequests.map((r) => guideExtraId(guide.chapter, 'request', r.id)),
   ];
+  const entries = pageEntries({ chapter: guide.chapter, view, guide, checks: state.checks, onHandbill: null });
   const extrasDone = extras.filter((id) => isChecked(state, id)).length;
 
   return (
@@ -232,11 +220,11 @@ function GuideBody({
       <section aria-label="Recommended order">
         <h2 className="mb-2 text-[24px] leading-tight font-semibold">Recommended order</h2>
         <ol className="flex flex-col gap-2">
-          {guide.order.map((entry) =>
+          {entries.map((entry) =>
             entry.type === 'step' ? (
-              <GuideStepRow key={entry.node} step={entry} guide={guide} companion={companion} actions={actions} />
+              <GuideStep key={entry.key} entry={entry} guide={guide} companion={companion} actions={actions} />
             ) : (
-              <InterludeRow key={entry.id} entry={entry} chapter={guide.chapter} companion={companion} />
+              <ErrandRow key={entry.key} entry={entry} companion={companion} />
             ),
           )}
         </ol>
@@ -265,396 +253,5 @@ function GuideBody({
         </Card>
       )}
     </>
-  );
-}
-
-/** Opens a row when a jump lands on it. */
-function useExpandOnFocus(key: string, enabled: boolean): [boolean, (open: boolean) => void] {
-  const { focus } = useFocus();
-  const [expanded, setExpanded] = useState(false);
-  const focused = isFocused(focus, 'guide', key);
-  useEffect(() => {
-    if (focused && enabled) setExpanded(true);
-  }, [focused, enabled]);
-  return [expanded, setExpanded];
-}
-
-function GuideStepRow({
-  step,
-  guide,
-  companion,
-  actions,
-}: {
-  step: ResolvedStep;
-  guide: ResolvedGuide;
-  companion: Companion;
-  actions: StepActions;
-}) {
-  const { state, view } = companion;
-  const node = view.byId.get(step.node);
-  const { isHidden, isRevealed, reveal } = useReveal();
-  const hidden = node ? isHidden(node) : !isRevealed(step.node);
-  const key = `node:${step.node}`;
-  const ref = useFocusTarget<HTMLLIElement>('guide', key);
-  const [expanded, setExpanded] = useExpandOnFocus(key, !hidden);
-  const label = step.number !== null ? `${KIND_LABEL.main} ${step.number}` : KIND_LABEL[step.kind];
-  const done = node?.status === 'done';
-  const missable = node ? missableDetail(node) : null;
-  const reminders = (step.reminders ?? []).filter((r) => reminderActive(r, state));
-
-  return (
-    <li
-      ref={ref}
-      tabIndex={-1}
-      className="flex gap-3 border-b border-line/70 px-1 py-3 last:border-b-0"
-    >
-      {node ? <TickButton node={node} actions={actions} /> : <span className="size-11 shrink-0" aria-hidden="true" />}
-      <div className="flex min-w-0 flex-1 flex-col gap-1 break-words">
-        <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[15px] text-mute italic">
-          {label}
-          {node?.status === 'missed' && <Chip tone="alert">Missed</Chip>}
-          {!node && <Chip>Not reached yet</Chip>}
-          {node?.value === 'high' && !done && <Chip tone="brass">High value</Chip>}
-          {node?.collection && !done && <Chip>Start now, finish later</Chip>}
-        </span>
-        {hidden ? (
-          <button
-            type="button"
-            onClick={() => reveal(step.node)}
-            className={slip}
-          >
-            <Seal />
-            {step.kind === 'grave' ? 'Tap to show who' : 'Tap to show this step'}
-          </button>
-        ) : (
-          <>
-            <span
-              className={`${step.kind === 'main' ? 'text-[19px] font-semibold' : 'text-[17px] font-medium'} leading-snug ${done ? struck : ''}`}
-            >
-              {step.kind === 'grave' ? 'Pay respects: ' : ''}
-              {step.title}
-            </span>
-            {missable && <p className="text-[15px] font-semibold text-crimson-ink">{missable}</p>}
-            {node?.reminders.map((r) => (
-              <p key={r.decision + r.option} className="text-[15px] text-sky">
-                {r.text}
-              </p>
-            ))}
-            {reminders.map((r) => (
-              <p key={r.choice + r.text} className="text-[15px] text-sky">
-                {r.text}
-              </p>
-            ))}
-            <Disclosure label="How to do it" open={expanded} onToggle={setExpanded}>
-              <StepDetails step={step} node={node} guide={guide} companion={companion} />
-            </Disclosure>
-          </>
-        )}
-      </div>
-    </li>
-  );
-}
-
-function Detail({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="text-[15px] text-paper">
-      <h3 className="text-[15px] font-semibold text-mute italic">{label}</h3>
-      {children}
-    </div>
-  );
-}
-
-function StepDetails({
-  step,
-  node,
-  guide,
-  companion,
-}: {
-  step: ResolvedStep;
-  node: VisibleNode | undefined;
-  guide: ResolvedGuide;
-  companion: Companion;
-}) {
-  const loot = step.loot ?? [];
-  const missables = step.missables ?? [];
-  const near = step.near ?? [];
-  return (
-    <>
-      <Detail label="Start">
-        <p>{step.start.text}</p>
-        {step.start.spot && <MapLink spot={step.start.spot} pinKey={`node:${step.node}`} />}
-      </Detail>
-      {step.giver && (
-        <Detail label="Given by">
-          <p>{step.giver}</p>
-        </Detail>
-      )}
-      <Detail label="Tactics">
-        <ul className="list-disc pl-5">
-          {step.tactics.map((t, i) => (
-            <li key={i}>{t}</li>
-          ))}
-        </ul>
-      </Detail>
-      {(step.choices ?? []).map((c) => (
-        <ChoiceBlock
-          key={c.id}
-          choice={c}
-          node={step.node}
-          done={node?.status === 'done'}
-          engine={guide.choices.get(c.id)?.engine ?? false}
-          companion={companion}
-        />
-      ))}
-      {loot.length > 0 && (
-        <Detail label="Loot">
-          <ul className="list-disc pl-5">
-            {loot.map((l, i) => (
-              <li key={i}>
-                <b className="font-semibold text-ink">{l.item}</b>: {l.where}{' '}
-                {l.missable && <Chip tone="alert">Missable</Chip>}
-              </li>
-            ))}
-          </ul>
-        </Detail>
-      )}
-      {missables.length > 0 && (
-        <div className="rounded-lg border border-crimson/80 bg-crimson/[0.07] p-3 text-[15px]">
-          <h3 className="font-semibold text-crimson-ink">Gone for good if you skip it</h3>
-          <ul className="list-disc pl-5 text-paper">
-            {missables.map((m, i) => (
-              <li key={i}>{m}</li>
-            ))}
-          </ul>
-        </div>
-      )}
-      {near.length > 0 && (
-        <Detail label="While you’re near…">
-          <ul className="flex flex-col gap-1">
-            {near.map((n, i) => (
-              <li key={i} className="flex flex-col">
-                <span>{n.text}</span>
-                {n.spot && <MapLink spot={n.spot} />}
-              </li>
-            ))}
-          </ul>
-        </Detail>
-      )}
-      {step.reward && (
-        <Detail label="Reward">
-          <p>{step.reward}</p>
-        </Detail>
-      )}
-    </>
-  );
-}
-
-/**
- * A choice inside a step. The advice stays behind a tap (it names what the
- * choice is about); logging appears only once the step is ticked, and goes
- * through the engine when the route itself tracks the choice.
- */
-function ChoiceBlock({
-  choice,
-  node,
-  done,
-  engine,
-  companion,
-}: {
-  choice: GuideChoice;
-  node: string;
-  done: boolean;
-  engine: boolean;
-  companion: Companion;
-}) {
-  const [advice, setAdvice] = useState(false);
-  const recorded = ownRecord(companion.state, choice.id)?.option ?? null;
-  const best = choice.options.find((o) => o.id === choice.best);
-  const record = (option: string | null) => {
-    if (engine) companion.decide(choice.id, option);
-    else companion.choose({ id: choice.id, node, options: choice.options.map((o) => o.id) }, option);
-  };
-
-  return (
-    <fieldset className="rounded-lg border border-line p-3">
-      <legend className="px-1 text-[15px] font-semibold">{done ? choice.prompt : 'A choice in this step'}</legend>
-      {advice ? (
-        <div className="flex flex-col gap-1 text-[15px] text-paper">
-          {!done && <p className="font-semibold text-ink">{choice.prompt}</p>}
-          <p>
-            <b className="text-sage">Best: {best?.label ?? choice.best}.</b> {choice.why}
-          </p>
-          <ul className="list-disc pl-5">
-            {choice.options.map((o) => (
-              <li key={o.id}>
-                <b className="font-semibold text-ink">{o.label}</b>: {o.effect}
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : (
-        <button type="button" className={`${btn} text-[15px]`} onClick={() => setAdvice(true)}>
-          Show the best choice
-        </button>
-      )}
-      {done ? (
-        <div className="mt-3">
-          <div className="flex flex-wrap gap-2">
-            {choice.options.map((o) => (
-              <button
-                key={o.id}
-                type="button"
-                aria-pressed={recorded === o.id}
-                onClick={() => record(recorded === o.id ? null : o.id)}
-                className={`tap rounded-lg border px-3 text-[15px] font-semibold ${
-                  recorded === o.id ? 'border-sky bg-sky text-bg' : 'border-edge/70'
-                }`}
-              >
-                {o.label}
-              </button>
-            ))}
-          </div>
-          <p className="mt-2 text-sm text-mute">
-            {recorded ? 'Logged. Later steps will remind you where it matters.' : 'Tap what you chose to log it.'}
-          </p>
-        </div>
-      ) : (
-        <p className="mt-2 text-sm text-mute">Tick the step once it is done to log what you chose.</p>
-      )}
-    </fieldset>
-  );
-}
-
-function ExtraRow({
-  checkId,
-  label,
-  kicker,
-  title,
-  done,
-  onToggle,
-  children,
-  details,
-  as: Tag = 'li',
-  className = '',
-}: {
-  checkId: string;
-  label: string;
-  kicker: ReactNode;
-  title: string;
-  done: boolean;
-  onToggle: () => void;
-  children?: ReactNode;
-  details: ReactNode;
-  as?: 'li';
-  className?: string;
-}) {
-  const ref = useFocusTarget<HTMLLIElement>('guide', checkId);
-  const [expanded, setExpanded] = useExpandOnFocus(checkId, true);
-  return (
-    <Tag ref={ref} tabIndex={-1} className={`flex gap-3 ${className}`}>
-      <CheckButton done={done} label={label} onToggle={onToggle} />
-      <div className="flex min-w-0 flex-1 flex-col gap-1 break-words">
-        <span className="text-[15px] italic">{kicker}</span>
-        <span className={`text-[17px] leading-snug ${done ? struck : 'font-semibold'}`}>{title}</span>
-        {children}
-        <Disclosure label="Details" open={expanded} onToggle={setExpanded}>
-          {details}
-        </Disclosure>
-      </div>
-    </Tag>
-  );
-}
-
-function InterludeRow({ entry, chapter, companion }: { entry: Interlude; chapter: GuideChapterId; companion: Companion }) {
-  const id = guideExtraId(chapter, 'interlude', entry.id);
-  const done = isChecked(companion.state, id);
-  return (
-    <ExtraRow
-      checkId={id}
-      label={`Stop and do this: ${entry.title}`}
-      kicker={<span className="text-brass">Stop and do this</span>}
-      title={entry.title}
-      done={done}
-      onToggle={() => companion.check(id, !done)}
-      className="my-1 rounded-lg border border-dashed border-brass/60 bg-brass/[0.05] p-2"
-      details={
-        <>
-          <ol className="list-decimal pl-5 text-[15px] text-paper">
-            {entry.steps.map((s, i) => (
-              <li key={i}>{s}</li>
-            ))}
-          </ol>
-          {entry.spot && <MapLink spot={entry.spot} />}
-        </>
-      }
-    >
-      <p className="text-sm text-paper">{entry.why}</p>
-    </ExtraRow>
-  );
-}
-
-function CompanionRow({
-  activity,
-  chapter,
-  companion,
-}: {
-  activity: CompanionActivity;
-  chapter: GuideChapterId;
-  companion: Companion;
-}) {
-  const id = guideExtraId(chapter, 'companion', activity.id);
-  const done = isChecked(companion.state, id);
-  return (
-    <ExtraRow
-      checkId={id}
-      label={`${activity.companion}: ${activity.title}`}
-      kicker={<span className="text-sky">With {activity.companion}</span>}
-      title={activity.title}
-      done={done}
-      onToggle={() => companion.check(id, !done)}
-      details={
-        <>
-          <Detail label="How">
-            <p>{activity.how}</p>
-          </Detail>
-          {activity.reward && (
-            <Detail label="Reward">
-              <p>{activity.reward}</p>
-            </Detail>
-          )}
-          {activity.spot && <MapLink spot={activity.spot} />}
-        </>
-      }
-    >
-      <p className="text-sm text-mute">When: {activity.when}</p>
-      {activity.missable && !done && <p className="text-sm font-semibold text-crimson-ink">Missable: {activity.missable}</p>}
-    </ExtraRow>
-  );
-}
-
-function RequestRow({ request, chapter, companion }: { request: CampRequest; chapter: GuideChapterId; companion: Companion }) {
-  const id = guideExtraId(chapter, 'request', request.id);
-  const done = isChecked(companion.state, id);
-  return (
-    <ExtraRow
-      checkId={id}
-      label={`${request.who}: ${request.request}`}
-      kicker={<span className="text-sky">{request.who} asks</span>}
-      title={request.request}
-      done={done}
-      onToggle={() => companion.check(id, !done)}
-      details={
-        <>
-          <Detail label="How">
-            <p>{request.how}</p>
-          </Detail>
-          <Detail label="Reward">
-            <p>{request.reward}</p>
-          </Detail>
-        </>
-      }
-    >
-      {request.missable && !done && <p className="text-sm font-semibold text-crimson-ink">Missable: {request.missable}</p>}
-    </ExtraRow>
   );
 }

@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
 import type { ViewId } from './components/Header';
 import { GRAPH } from './data';
-import { createView } from './engine/graph';
+import { createView, type VisibleNode } from './engine/graph';
 import { createEmptyState } from './engine/state';
 import { STORAGE_KEY, type KeyValueStore } from './engine/storage';
 import type { CompanionState } from './engine/types';
@@ -183,6 +183,42 @@ describe('the Chapter II guide, open by default', () => {
     const next = view.nextMain ? GRAPH.nodes.get(view.nextMain)?.title : undefined;
     const others = view.nodes.filter((n) => n.id !== view.nextMain).map((n) => n.title).join('\n');
     if (next && !others.includes(next)) expect(text, `next: ${view.nextMain}`).not.toContain(next);
+  });
+
+  it('gives a step row the route’s notes, its pin and its decision picker', async () => {
+    const state = stateThrough('c2.the-spines-of-america');
+    render(<App store={seeded(state)} />);
+    await go('guide');
+    const view = createView(GRAPH, state);
+    const waiting = view.nodes.find((n) => n.chapter === 'c2' && n.status === 'available' && n.wait && !n.isNextMain) as VisibleNode;
+    const rowOf = (title: string) => screen.getAllByText(title).map((el) => el.closest('li')).find(Boolean) as HTMLElement;
+    const row = rowOf(waiting.title);
+    expect(within(row).getByText(`Before it: ${waiting.wait}`)).toBeInTheDocument();
+    expect(within(row).getByRole('button', { name: `Pin goal: ${waiting.title}` })).toBeInTheDocument();
+  });
+
+  it('puts the strangers’ hint and the collection’s list inside How to do it', async () => {
+    const user = userEvent.setup();
+    const state = stateThrough('c2.the-first-shall-be-last');
+    render(<App store={seeded(state)} />);
+    await go('guide');
+    const row = screen.getAllByText('A Test of Faith').map((el) => el.closest('li')).find(Boolean) as HTMLElement;
+    expect(within(row).getByText('Start now, finish later')).toBeInTheDocument();
+    expect(within(row).queryByText(/See all \d+ in Checklists/)).toBeNull();
+    await user.click(within(row).getByRole('button', { name: 'How to do it' }));
+    await user.click(within(row).getByRole('button', { name: 'See all 30 in Checklists' }));
+    await waitFor(() => expect(window.location.hash).toBe('#complete'));
+  });
+
+  it('explains the strangers’ map marker inside How to do it', async () => {
+    const user = userEvent.setup();
+    const state = stateThrough('c2.who-is-not-without-sin');
+    render(<App store={seeded(state)} />);
+    await go('guide');
+    const row = screen.getAllByText('Smoking and Other Hobbies').map((el) => el.closest('li')).find(Boolean) as HTMLElement;
+    expect(within(row).queryByText(/Strangers show as a white \?/)).toBeNull();
+    await user.click(within(row).getByRole('button', { name: 'How to do it' }));
+    expect(within(row).getByText(/Strangers show as a white \?/)).toBeInTheDocument();
   });
 });
 
@@ -653,5 +689,18 @@ describe('the map', () => {
     expect(screen.getByRole('button', { name: 'Zoom out' })).toBeDisabled();
     await user.click(screen.getByRole('button', { name: 'Zoom in' }));
     expect(screen.getByRole('button', { name: 'Zoom out' })).toBeEnabled();
+  });
+});
+
+// Last, because it opens gates: the gate tests above count which guide modules were imported.
+describe('a guide row in an opened part', () => {
+  it('puts a finished step’s decision picker on its guide row', async () => {
+    const id = 'c4.no-no-and-thrice-no';
+    const state = { ...stateThrough(id), unlocked: { c3: 1, c4: 1 } };
+    render(<App store={seeded(state)} />);
+    await go('guide');
+    const decided = createView(GRAPH, state).byId.get(id) as VisibleNode;
+    const row = screen.getAllByText(decided.title).map((el) => el.closest('li')).find(Boolean) as HTMLElement;
+    expect(within(row).getByRole('group', { name: decided.decision?.prompt })).toBeInTheDocument();
   });
 });
