@@ -185,7 +185,7 @@ describe('the Chapter II guide, open by default', () => {
     if (next && !others.includes(next)) expect(text, `next: ${view.nextMain}`).not.toContain(next);
   });
 
-  it('gives a step row the route’s notes, its pin and its decision picker', async () => {
+  it('gives a step row the route’s “Before it” note and its pin', async () => {
     const state = stateThrough('c2.the-spines-of-america');
     render(<App store={seeded(state)} />);
     await go('guide');
@@ -195,6 +195,28 @@ describe('the Chapter II guide, open by default', () => {
     const row = rowOf(waiting.title);
     expect(within(row).getByText(`Before it: ${waiting.wait}`)).toBeInTheDocument();
     expect(within(row).getByRole('button', { name: `Pin goal: ${waiting.title}` })).toBeInTheDocument();
+  });
+
+  it('keeps the route’s notes under a sealed title, and the guide behind the tap', async () => {
+    const user = userEvent.setup();
+    const point = GRAPH.mainline
+      .filter((id) => GRAPH.nodes.get(id)?.chapter === 'c2')
+      .map((id) => stateThrough(id))
+      .find((st) => {
+        const next = createView(GRAPH, st).nodes.find((n) => n.isNextMain);
+        return next?.chapter === 'c2' && next.status === 'available' && Boolean(next.wait);
+      }) as CompanionState;
+    expect(point).toBeDefined();
+    const next = createView(GRAPH, point).nodes.find((n) => n.isNextMain) as VisibleNode;
+    render(<App store={seeded(point)} />);
+    await go('guide');
+    const slipButton = screen.getAllByRole('button', { name: 'Tap to show mission name' })[0] as HTMLElement;
+    const row = slipButton.closest('li') as HTMLElement;
+    expect(within(row).getByText(`Before it: ${next.wait}`)).toBeInTheDocument();
+    expect(within(row).queryByRole('button', { name: 'How to do it' })).toBeNull();
+    expect(row.textContent).not.toContain(next.title);
+    await user.click(slipButton);
+    expect(within(row).getByRole('button', { name: 'How to do it' })).toBeInTheDocument();
   });
 
   it('puts the strangers’ hint and the collection’s list inside How to do it', async () => {

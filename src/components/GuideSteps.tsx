@@ -72,25 +72,32 @@ export function GuideStep({
             {kind === 'grave' ? 'Tap to show who' : node ? 'Tap to show mission name' : 'Tap to show this step'}
           </button>
         ) : (
+          <span
+            className={`${kind === 'main' ? 'text-[19px] font-semibold' : 'text-[17px] font-medium'} leading-snug ${
+              done ? struck : missed ? 'text-mute' : ''
+            }`}
+          >
+            {kind === 'grave' ? 'Pay respects: ' : ''}
+            {title}
+          </span>
+        )}
+        {/* The view's own fields stay under a sealed title, as on the Route row; a step outside the view shows nothing. */}
+        {node && (
           <>
-            <span
-              className={`${kind === 'main' ? 'text-[19px] font-semibold' : 'text-[17px] font-medium'} leading-snug ${
-                done ? struck : missed ? 'text-mute' : ''
-              }`}
-            >
-              {kind === 'grave' ? 'Pay respects: ' : ''}
-              {title}
-            </span>
-            {node?.wait && node.status === 'available' && <p className="text-[15px] text-mute">Before it: {node.wait}</p>}
+            {node.wait && node.status === 'available' && <p className="text-[15px] text-mute">Before it: {node.wait}</p>}
             {missable && <p className="text-[15px] font-semibold text-crimson-ink">{missable}</p>}
-            {node?.missable && !done && <p className="text-[15px] text-mute">{node.missable.note}</p>}
-            {node?.valueNote && !done && <p className="text-[15px] text-paper">{node.valueNote}</p>}
-            {node?.collection && !done && <p className="text-[15px] text-paper">{node.collection}</p>}
-            {node?.reminders.map((r) => (
+            {node.missable && !done && <p className="text-[15px] text-mute">{node.missable.note}</p>}
+            {node.valueNote && !done && <p className="text-[15px] text-paper">{node.valueNote}</p>}
+            {node.collection && !done && <p className="text-[15px] text-paper">{node.collection}</p>}
+            {node.reminders.map((r) => (
               <p key={r.decision + r.option} className="text-[15px] text-sky">
                 {r.text}
               </p>
             ))}
+          </>
+        )}
+        {!hidden && (
+          <>
             {reminders.map((r) => (
               <p key={r.choice + r.text} className="text-[15px] text-sky">
                 {r.text}
@@ -101,9 +108,9 @@ export function GuideStep({
                 <HowTo step={step} node={node} guide={guide} companion={companion} />
               </Disclosure>
             )}
-            {node?.decision && <DecisionPicker decision={node.decision} decide={actions.decide} />}
           </>
         )}
+        {node?.decision && <DecisionPicker decision={node.decision} decide={actions.decide} />}
       </div>
       {node && <PinButton pinKey={nodePin(node.id)} label={accessibleName(node, hidden)} />}
     </li>
