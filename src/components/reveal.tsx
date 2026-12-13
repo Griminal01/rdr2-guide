@@ -36,14 +36,23 @@ export function accessibleName(node: VisibleNode, hidden: boolean): string {
   return hidden ? kindLabel(node) : node.title;
 }
 
-export function NodeTitle({ node, className = '' }: { node: VisibleNode; className?: string }) {
+export function NodeTitle({
+  node,
+  className = '',
+  inline = false,
+}: {
+  node: VisibleNode;
+  className?: string;
+  /** Set inside a sentence: the slip keeps the spaces either side of it instead of lining up with a column. */
+  inline?: boolean;
+}) {
   const { isHidden, reveal } = useReveal();
   if (isHidden(node)) {
     return (
       <button
         type="button"
         onClick={() => reveal(node.id)}
-        className={slip}
+        className={inline ? `${slip.replace('-ml-1 ', '')} mx-1` : slip}
       >
         <Seal />
         {node.kind === 'grave' ? 'Tap to show who' : 'Tap to show mission name'}

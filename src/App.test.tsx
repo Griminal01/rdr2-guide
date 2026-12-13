@@ -756,6 +756,34 @@ describe('jumps into the Guide', () => {
     expect(within(row).getByRole('button', { name: 'How to do it' })).toHaveAttribute('aria-expanded', 'true');
   });
 
+  it('keeps a row a jump landed on listed while the filters would hide it, until they change', async () => {
+    const user = userEvent.setup();
+    const title = 'Smoking and Other Hobbies';
+    render(<App store={seeded(MID_C2)} />);
+    await go('guide');
+    await user.click(screen.getByRole('button', { name: 'Search and filter' }));
+    await user.click(screen.getByRole('button', { name: 'Only graves' }));
+    await user.click(screen.getByRole('button', { name: 'Done' }));
+    expect(screen.getByText('Filtered:')).toBeInTheDocument();
+    // The search button now says how many filters are on.
+    await user.click(screen.getByRole('button', { name: /^Search and filter/ }));
+    await user.type(screen.getByRole('searchbox'), title);
+    const sheet = screen.getByRole('region', { name: 'Search and filter' });
+    const hit = within(sheet)
+      .getAllByRole('button')
+      .find((b) => b.querySelector('.font-semibold')?.textContent === title);
+    await user.click(hit as HTMLElement);
+    await landedOn(title);
+    // Still filtered: the stranger is listed only because the player jumped to it.
+    expect(screen.getByText('Filtered:')).toBeInTheDocument();
+    expect(within(then()).getByText(title)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /^Search and filter/ }));
+    await user.click(screen.getByRole('button', { name: 'Missables only' }));
+    await user.click(screen.getByRole('button', { name: 'Done' }));
+    expect(within(then()).queryByText(title)).toBeNull();
+  });
+
   it.each([
     // Its step before it is not reached yet, so only Look ahead lists it. (A route step outside the
     // view has no map pin, and no search result or pinned goal either: an errand is what can be there.)

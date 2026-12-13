@@ -172,6 +172,34 @@ test.describe('old addresses', () => {
   }
 });
 
+test.describe('the last-chance card', () => {
+  test('keeps a space either side of the sealed slip in its sentence', async ({ page }) => {
+    // The next story mission is the chapter's point of no return.
+    const pnr = GRAPH.mainline.indexOf('c2.the-sheep-and-the-goats');
+    await seed(page, through(GRAPH.mainline[pnr - 1] as string));
+    await open(page, 'guide');
+    const sentence = page.locator('p', { hasText: 'Before you start' });
+    await expect(sentence.getByRole('button', { name: 'Tap to show mission name' })).toBeVisible();
+    const gaps = await sentence.evaluate((p) => {
+      const slip = p.querySelector('button') as HTMLElement;
+      const box = slip.getBoundingClientRect();
+      const edge = (node: Node, at: 'end' | 'start') => {
+        const range = document.createRange();
+        const len = node.textContent?.trimEnd().length ?? 0;
+        if (at === 'end') range.setStart(node, len - 1), range.setEnd(node, len);
+        else range.setStart(node, 0), range.setEnd(node, 1);
+        return range.getBoundingClientRect();
+      };
+      return {
+        before: box.left - edge(slip.previousSibling as Node, 'end').right,
+        after: edge(slip.nextSibling as Node, 'start').left - box.right,
+      };
+    });
+    expect(gaps.before, 'space before the slip').toBeGreaterThanOrEqual(3);
+    expect(gaps.after, 'space after the slip').toBeGreaterThanOrEqual(3);
+  });
+});
+
 test.describe('the edges of the supported range', () => {
   for (const width of [390, 440]) {
     test(`no sideways scroll on any screen at ${width} px`, async ({ page }) => {

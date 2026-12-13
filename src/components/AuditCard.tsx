@@ -37,8 +37,8 @@ export function AuditCard({
       )}
       {audit.phase === 'pre-finale' && audit.pointOfNoReturn && (
         <p className="mt-1 text-[15px]">
-          Before you start <NodeTitle node={audit.pointOfNoReturn} className="font-semibold" />, finish anything below:
-          leftovers from this chapter are lost after it.
+          Before you start <NodeTitle node={audit.pointOfNoReturn} className="font-semibold" inline />, finish
+          anything below: leftovers from this chapter are lost after it.
         </p>
       )}
       {audit.clear && audit.missed.length === 0 && (
