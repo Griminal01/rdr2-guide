@@ -1226,6 +1226,39 @@ describe('where to find a step', () => {
   });
 });
 
+describe('nearby pickups', () => {
+  const nearbyButton = () => screen.queryByRole('button', { name: /^Nearby, for 100% \(\d\)$/ });
+
+  it('offers nearby pickups on the handbill as optional, and never while the step is sealed', async () => {
+    const user = userEvent.setup();
+    // The top step is free time (not the sealed next mission) and starts at the camp, which has pickups near it.
+    const state = stateThrough('c2.money-lending-and-other-sins-i-ii');
+    expect(recommend(createView(GRAPH, state))[0]?.reason).toBe('high-value');
+    const store = seeded(state);
+    render(<App store={store} />);
+    await go('guide');
+    const bill = (await screen.findByRole('heading', { name: 'Worth doing now' })).closest('section') as HTMLElement;
+    await user.click(await within(bill).findByRole('button', { name: /^Nearby, for 100% \(\d\)$/ }));
+    expect(within(bill).getByText('Optional. None of these is needed to carry on with the story.')).toBeInTheDocument();
+    const tick = within(bill).getAllByRole('button', { name: /^Mark done: / }).find(
+      (b) => !/^Mark done: (Story mission|Side)/.test(b.getAttribute('aria-label') ?? '') && b.closest('li'),
+    ) as HTMLElement;
+    const name = (tick.getAttribute('aria-label') ?? '').replace('Mark done: ', '');
+    await user.click(tick);
+    // Struck, still listed, until the fold is closed.
+    expect(within(bill).getByRole('button', { name: `Mark not done: ${name}` })).toBeInTheDocument();
+    const saved = JSON.parse(store.getItem(STORAGE_KEY) as string) as CompanionState;
+    const checked = SECTIONS.flatMap((s) => s.groups.flatMap((g) => g.items)).find((i) => i.name === name);
+    expect(checked && Object.hasOwn(saved.checks, checked.id)).toBe(true);
+  });
+
+  it('has no such fold while the step’s name is sealed', async () => {
+    render(<App store={seeded(EARLY_C2)} />);
+    await go('guide');
+    expect(nearbyButton()).toBeNull();
+  });
+});
+
 
 describe('the map', () => {
   it('opens on your camp and this stretch’s ride, and the ride list jumps to each stop', async () => {

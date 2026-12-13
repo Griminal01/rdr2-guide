@@ -5,6 +5,7 @@ import type { Companion } from '../state/useCompanion';
 import { DecisionPicker } from './DecisionPicker';
 import { useFocusTarget } from './focus';
 import { HowTo, useExpandOnFocus } from './GuideSteps';
+import { Nearby } from './Nearby';
 import { nodePin, PinButton } from './pins';
 import { accessibleName, kindLabel, NodeTitle, useReveal } from './reveal';
 import type { StepActions } from './StepRow';
@@ -79,6 +80,7 @@ export function Handbill({ rec, actions, companion }: { rec: Recommendation; act
             <Disclosure label="How to do it" open={howOpen} onToggle={setHowOpen}>
               <HowTo step={found.step} node={node} guide={found.guide} companion={companion} withoutStart />
             </Disclosure>
+            {found.step.start.spot && <Nearby key={node.id} origin={found.step.start.spot} companion={companion} />}
           </div>
         )}
         {decision ? (
