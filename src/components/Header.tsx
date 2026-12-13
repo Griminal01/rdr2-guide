@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react';
 import { formatPercent, type Progress } from '../data/progress';
 
 /** Every screen, by hash. */
-export const VIEWS = ['guide', 'complete', 'hunt', 'challenges', 'map'] as const;
+export const VIEWS = ['guide', 'lists', 'complete', 'hunt', 'challenges', 'map'] as const;
 export type ViewId = (typeof VIEWS)[number];
 
 /** The screen an address opens. Old addresses (`next`, `route`, `audit`) and anything unknown open the Guide. */
@@ -11,13 +11,11 @@ export function viewFromHash(hash: string): ViewId {
   return (VIEWS as readonly string[]).includes(id) ? (id as ViewId) : 'guide';
 }
 
-export type TabId = 'guide' | 'complete' | 'hunt' | 'challenges' | 'map';
+type TabId = 'guide' | 'lists' | 'map';
 
-export const TABS: readonly { id: TabId; label: string; href: ViewId; views: readonly ViewId[] }[] = [
+const TABS: readonly { id: TabId; label: string; href: ViewId; views: readonly ViewId[] }[] = [
   { id: 'guide', label: 'Guide', href: 'guide', views: ['guide'] },
-  { id: 'complete', label: '100%', href: 'complete', views: ['complete'] },
-  { id: 'hunt', label: 'Hunting', href: 'hunt', views: ['hunt'] },
-  { id: 'challenges', label: 'Challenges', href: 'challenges', views: ['challenges'] },
+  { id: 'lists', label: 'Checklists', href: 'lists', views: ['lists', 'complete', 'hunt', 'challenges'] },
   { id: 'map', label: 'Map', href: 'map', views: ['map'] },
 ];
 
@@ -172,24 +170,17 @@ export function Header({
 
 const TAB_ICON: Readonly<Record<TabId, ReactNode>> = {
   guide: <path d="M4 5h6a2 2 0 012 2v12a2 2 0 00-2-2H4zM20 5h-6a2 2 0 00-2 2v12a2 2 0 012-2h6z" />,
-  complete: (
+  lists: (
     <>
       <circle cx="12" cy="12" r="8" />
       <path d="M8.5 12.5l2.5 2.5 4.5-5" />
     </>
   ),
-  hunt: (
-    <>
-      <circle cx="12" cy="12" r="7" />
-      <path d="M12 2v5M12 17v5M2 12h5M17 12h5" />
-    </>
-  ),
-  challenges: <path d="M8 4h8v4a4 4 0 01-8 0zM8 6H5a3 3 0 003 4M16 6h3a3 3 0 01-3 4M12 12v4M8 20h8M10 16h4v4h-4z" />,
   map: <path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14" />,
 };
 
 /**
- * The five tabs, fixed to the bottom edge (the nav, never the body). Padded
+ * The three tabs, fixed to the bottom edge (the nav, never the body). Padded
  * for the home bar; every tab is at least 44 × 44 px with 8 px between.
  * Tapping the Guide tab also takes the Guide back to the chapter the player
  * is in (`onHome`), even when it is already the current tab.
@@ -200,7 +191,7 @@ export function BottomTabs({ current, onHome }: { current: ViewId; onHome: () =>
       aria-label="Sections"
       className="fixed inset-x-0 bottom-0 z-30 border-t border-line/80 bg-bg/85 pb-[env(safe-area-inset-bottom)] backdrop-blur-md backdrop-saturate-150"
     >
-      <ul className="mx-auto grid max-w-[440px] grid-cols-5 gap-2 px-1 py-1">
+      <ul className="mx-auto grid max-w-[440px] grid-cols-3 gap-2 px-1 py-1">
         {TABS.map((t) => {
           const on = t.views.includes(current);
           return (

@@ -160,7 +160,7 @@ function Official({
               <span className="text-[15px] text-paper">{e.requirement}</span>
               <span className="text-sm text-mute">
                 {section
-                  ? `${doneCount(items, state)} of ${allItems(section)} ticked ${section.id === 'challenges' ? 'on the Challenges tab' : 'below'}${
+                  ? `${doneCount(items, state)} of ${allItems(section)} ticked ${section.id === 'challenges' ? 'in Challenges' : 'below'}${
                       allItems(section) > items.length ? ` (${allItems(section) - items.length} open later)` : ''
                     }`
                   : e.trackedIn === 'route'

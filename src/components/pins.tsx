@@ -146,6 +146,7 @@ export function PinnedStrip({
   const { jump } = useFocus();
   const { shown, hidden } = resolvePins(pins, view, state, isHidden);
   const active = shown.filter((p) => !p.done).length;
+  if (pins.length === 0) return null;
 
   return (
     <div className="border-t border-line/70">
@@ -156,11 +157,11 @@ export function PinnedStrip({
         className="tap flex w-full items-center gap-2 rounded-lg px-1 text-left text-[15px] font-semibold text-ink"
       >
         <span className="text-brass">
-          <PinIcon filled={pins.length > 0} />
+          <PinIcon filled />
         </span>
         <span className="flex-1">Pinned goals</span>
         <span className="tabular-nums text-mute">
-          {pins.length === 0 ? 'None yet' : active === 0 ? 'All done' : `${active} to do`}
+          {active === 0 ? 'All done' : `${active} to do`}
         </span>
         <svg viewBox="0 0 12 12" className={`size-3 shrink-0 text-mute ${open ? 'rotate-90' : ''}`} aria-hidden="true">
           <path d="M4 2l4 4-4 4" fill="none" stroke="currentColor" strokeWidth="2" />
@@ -168,11 +169,6 @@ export function PinnedStrip({
       </button>
       {open && (
         <div className="pb-2">
-          {shown.length === 0 && hidden === 0 && (
-            <p className="px-1 pb-1 text-sm text-mute">
-              Tap the pin beside any step or checklist entry to keep up to {MAX_PINS} goals here.
-            </p>
-          )}
           {shown.length > 0 && (
             <ul className="flex flex-col gap-2">
               {shown.map((p) => (

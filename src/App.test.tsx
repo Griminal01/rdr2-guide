@@ -11,6 +11,8 @@ import { createEmptyState } from './engine/state';
 import { STORAGE_KEY, type KeyValueStore } from './engine/storage';
 import type { CompanionState } from './engine/types';
 import { V1_PAGE_DEFAULT, V3_BACKUP } from './engine/__fixtures__/legacy-backups';
+import { isChapterOpen } from './data/chapters';
+import { SECTIONS } from './data/completion';
 import { PLACE_NAMED } from './test/spoilerText';
 
 /**
@@ -817,9 +819,9 @@ describe('map drawers', () => {
   const state = stateThrough('c2.good-honest-snake-oil');
 
   it.each([
-    ['Open in 100%', '100%'],
+    ['Open in checklists', 'Checklists'],
     ['Open in the guide', 'Guide'],
-    ['Open in hunting', 'Hunting'],
+    ['Open in hunting', 'Checklists'],
   ] as const)('“%s” jumps to the entry and focuses it', async (action, tab) => {
     const user = userEvent.setup();
     render(<App store={seeded(state)} />);
@@ -834,7 +836,7 @@ describe('map drawers', () => {
     const label = row.querySelector('.font-semibold')?.textContent ?? '';
     await user.click(button);
 
-    await waitFor(() => expect(screen.getByRole('link', { name: tab })).toHaveAttribute('aria-current', 'page'));
+    await waitFor(() => expect(within(screen.getByRole('navigation', { name: 'Sections' })).getByRole('link', { name: tab })).toHaveAttribute('aria-current', 'page'));
     // A row, or the handbill when the step is the one to do now.
     await waitFor(() => expect(['LI', 'SECTION']).toContain(document.activeElement?.tagName));
     expect(document.activeElement?.textContent).toContain(label);
@@ -1059,7 +1061,53 @@ describe('catching up', () => {
   });
 });
 
+describe('tabs', () => {
+  const sections = () => screen.getByRole('navigation', { name: 'Sections' });
+
+  it('has three: Guide, Checklists and Map', () => {
+    render(<App store={seeded(createEmptyState(1))} />);
+    expect(within(sections()).getAllByRole('link').map((a) => a.textContent)).toEqual(['Guide', 'Checklists', 'Map']);
+    expect(screen.queryByRole('navigation', { name: 'Guide sections' })).toBeNull();
+  });
+
+  it('opens Checklists on an index and each list from it, with a way back', async () => {
+    const user = userEvent.setup();
+    render(<App store={seeded(createEmptyState(1))} />);
+    await go('lists');
+    for (const name of ['100% checklists', 'Hunting and crafting', 'Challenges']) {
+      const row = screen.getByRole('link', { name: new RegExp(`^${name}`) });
+      expect(row.textContent, name).toMatch(/\d+ of \d+|Opens with the next part/);
+    }
+    expect(within(sections()).getByRole('link', { name: 'Checklists' })).toHaveAttribute('aria-current', 'page');
+
+    await user.click(screen.getByRole('link', { name: /^Challenges/ }));
+    expect(window.location.hash).toBe('#challenges');
+    expect(within(sections()).getByRole('link', { name: 'Checklists' })).toHaveAttribute('aria-current', 'page');
+    await user.click(within(screen.getByRole('main')).getByRole('link', { name: 'Checklists' }));
+    expect(window.location.hash).toBe('#lists');
+    expect(screen.getByRole('heading', { name: 'Checklists' })).toBeInTheDocument();
+  });
+
+  it('names nothing from a part that is not open on the index', async () => {
+    render(<App store={seeded(createEmptyState(1))} />);
+    await go('lists');
+    const text = domText();
+    for (const s of SECTIONS) {
+      if (isChapterOpen(createEmptyState(1).unlocked, s.unlock)) continue;
+      expect(text, s.title).not.toContain(s.title);
+    }
+  });
+});
+
 describe('pinned goals', () => {
+  it('shows no pinned strip until something is pinned', async () => {
+    const user = userEvent.setup();
+    render(<App store={seeded(stateThrough('c2.good-honest-snake-oil'))} />);
+    expect(screen.queryByRole('button', { name: /Pinned goals/ })).toBeNull();
+    await user.click(screen.getAllByRole('button', { name: /^Pin goal: / })[0] as HTMLElement);
+    expect(screen.getByRole('button', { name: /Pinned goals/ })).toBeInTheDocument();
+  });
+
   it('pins up to three goals, keeps them across visits, and jumps to them', async () => {
     const user = userEvent.setup();
     const pinName = (b: HTMLElement) => (b.getAttribute('aria-label') ?? '').replace('Pin goal: ', '');
@@ -1095,7 +1143,9 @@ describe('pinned goals', () => {
     for (const name of [...steps, entryName]) expect(goal(name), name).toBeDefined();
 
     await user.click(goal(entryName));
-    await waitFor(() => expect(screen.getByRole('link', { name: '100%' })).toHaveAttribute('aria-current', 'page'));
+    await waitFor(() =>
+      expect(within(screen.getByRole('navigation', { name: 'Sections' })).getByRole('link', { name: 'Checklists' })).toHaveAttribute('aria-current', 'page'),
+    );
     await waitFor(() => expect(document.activeElement?.tagName).toBe('LI'));
     expect(document.activeElement?.textContent).toContain(entryName);
     expect(document.activeElement).toHaveClass('flash');

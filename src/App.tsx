@@ -5,6 +5,7 @@ import { overallProgress } from './data/progress';
 import { activeFilterCount, NO_FILTERS, type Filters } from './state/filters';
 import { useCompanion } from './state/useCompanion';
 import { BackupSheet } from './components/BackupSheet';
+import { ChecklistsIndex, ListsBack } from './components/ChecklistsIndex';
 import { ChallengesView } from './components/ChallengesView';
 import { CompletionView } from './components/CompletionView';
 import { FilterSheet } from './components/FilterSheet';
@@ -157,9 +158,25 @@ export function App({ store }: { store?: KeyValueStore }) {
               {/* Set aside, not unmounted, while a sheet is open: nothing is lost underneath. */}
               <main hidden={sheet !== null} className="mx-auto max-w-[440px] px-4 pt-4 pb-8">
                 {current === 'guide' && <GuideView companion={companion} actions={actions} home={home} />}
-                {current === 'complete' && <CompletionView companion={companion} />}
-                {current === 'hunt' && <HuntView companion={companion} />}
-                {current === 'challenges' && <ChallengesView companion={companion} />}
+                {current === 'lists' && <ChecklistsIndex companion={companion} />}
+                {current === 'complete' && (
+                  <>
+                    <ListsBack />
+                    <CompletionView companion={companion} />
+                  </>
+                )}
+                {current === 'hunt' && (
+                  <>
+                    <ListsBack />
+                    <HuntView companion={companion} />
+                  </>
+                )}
+                {current === 'challenges' && (
+                  <>
+                    <ListsBack />
+                    <ChallengesView companion={companion} />
+                  </>
+                )}
                 {current === 'map' && (
                   <Suspense fallback={<p className="text-mute">Loading the map…</p>}>
                     <MapView companion={companion} actions={actions} ui={mapUi} setUi={setMapUi} />

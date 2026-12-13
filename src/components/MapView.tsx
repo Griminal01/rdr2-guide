@@ -432,7 +432,7 @@ function destination(pin: MapPin): { request: FocusRequest; label: string } {
         ? { request: { view: 'guide', chapter: t.chapter, key: t.id }, label: 'Open in the guide' }
         : t.section === 'challenges'
           ? { request: { view: 'challenges', key: t.id }, label: 'Open in challenges' }
-          : { request: { view: 'complete', section: t.section, key: t.id }, label: 'Open in 100%' };
+          : { request: { view: 'complete', section: t.section, key: t.id }, label: 'Open in checklists' };
     case 'pelt':
       return { request: { view: 'hunt', key: `animal:${t.animal}` }, label: 'Open in hunting' };
     case 'service':

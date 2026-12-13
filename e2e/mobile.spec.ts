@@ -11,7 +11,7 @@ import { V3_BACKUP } from '../src/engine/__fixtures__/legacy-backups';
  */
 
 const STORAGE_KEY = 'rdr2_companion_state';
-const VIEWS = ['guide', 'complete', 'hunt', 'challenges', 'map'] as const;
+const VIEWS = ['guide', 'lists', 'complete', 'hunt', 'challenges', 'map'] as const;
 
 /** Everything up to and including the given story mission done. */
 function through(mainId: string): string {
@@ -131,7 +131,8 @@ test.describe('every tab at 412 × 915', () => {
 
       await expectNoHorizontalOverflow(page, view);
       await expectBodyNotLocked(page, view);
-      await expectSwipeScrolls(page, view);
+      // The index fits on one screen: there is nothing to swipe.
+      if (view !== 'lists') await expectSwipeScrolls(page, view);
       await expectNoHorizontalOverflow(page, `${view} after scrolling`);
 
       // The header stays put while the document scrolls under it; the tabs stay on the bottom edge.
@@ -227,14 +228,14 @@ test.describe('sheets never trap the page', () => {
     await tap(page, page.getByRole('region', { name: 'Backup and restore' }).getByRole('button', { name: 'Close' }));
     await tap(page, page.getByRole('button', { name: 'Search and filter' }));
     await page.keyboard.press('Escape');
-    for (const tab of ['Guide', '100%', 'Hunting', 'Challenges', 'Map'] as const) {
+    for (const tab of ['Guide', 'Checklists', 'Map'] as const) {
       const link = bottomTabs(page).getByRole('link', { name: tab, exact: true });
       await tap(page, link);
       await expect(link).toHaveAttribute('aria-current', 'page');
       // The map and the guides load on first use: measure the page once they're in.
       await expect(page.getByText(/^Loading the (map|guide)…$/)).toHaveCount(0);
       await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
-      await expectSwipeScrolls(page, `${tab} after sheets`);
+      if (tab !== 'Checklists') await expectSwipeScrolls(page, `${tab} after sheets`);
       await expectNoHorizontalOverflow(page, `${tab} after sheets`);
     }
   });
@@ -273,9 +274,11 @@ test.describe('restoring a v3 backup', () => {
     await page.reload();
     await expect(page.getByText('You are here')).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Chapter II', exact: true })).toBeVisible();
-    const complete = bottomTabs(page).getByRole('link', { name: '100%', exact: true });
+    const complete = bottomTabs(page).getByRole('link', { name: 'Checklists', exact: true });
     await tap(page, complete);
     await expect(complete).toHaveAttribute('aria-current', 'page');
+    await tap(page, page.getByRole('link', { name: /^100% checklists/ }));
+    await expect(page.getByRole('heading', { name: 'What 100% means' })).toBeVisible();
     await expectSwipeScrolls(page, 'after restore');
   });
 });
