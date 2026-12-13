@@ -168,11 +168,22 @@ Spoiler gates (the reference guides, a second, consent-based layer):
 - `src/data/chapters/index.ts` and `src/data/mapPins.ts` read the route to
   name steps; they are the only bridges, and they hand components resolved
   guides and filtered pins, never the graph.
+- "Where to find it" on the Next and Route screens (`whereToFind.tsx`) reads
+  only open guides, and only for a step that is in the view with its title
+  showing; a hidden step gets nothing, not even an empty fold.
 
 Writing data (`src/data/annotations.ts`):
 
 - Notes, reminders and audit notes must be readable by someone who has *just*
   reached the step they're attached to. Say what to do, not what happens.
+- `collection` marks a step that only starts a long collection. It needs a
+  "(finish)" step later in the same chain, and its note starts "Tick it once
+  you’ve met him/her" (`collections.test.ts`). If a checklist lists the
+  sites, set that section's `startedBy` to the step.
+- Route order inside a stretch of free time is for riding, not for the
+  community guide's order: keep linked stops together and never move a stop
+  that appears a day or two after an earlier part any earlier (see the header
+  of `src/data/route.ts`).
 - Every claim cites a source in the file header. Mark anything only one
   source supports as medium confidence in a comment.
 - Don't put spoilers in commit messages, PR titles or this file either.

@@ -70,6 +70,12 @@ export interface NodeDef {
   /** High-value interlude: unlocks something tangible (gear, ability, upgrade). */
   readonly value?: 'high';
   readonly valueNote?: string;
+  /**
+   * The step only starts a collection that runs for most of the game (cards,
+   * bones, carvings…): one short line on what to do now. A later "(finish)"
+   * step closes it.
+   */
+  readonly collection?: string;
   readonly missable?: MissableDef;
   readonly decision?: DecisionDef;
   readonly reminders?: readonly ReminderDef[];

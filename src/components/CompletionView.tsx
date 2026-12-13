@@ -11,6 +11,7 @@ import { useMemorialSites } from '../state/useLazy';
 import { ActiveFilters, useFilters } from './filtering';
 import { useFocus, useFocusTarget, useLastJump } from './focus';
 import { checkPin, PinButton } from './pins';
+import { sectionKey } from './whereToFind';
 import { btn, Card, CheckButton, Chip, Disclosure, plural, SectionTitle } from './ui';
 
 /**
@@ -189,6 +190,7 @@ function SectionCard({ section, companion }: { section: ChecklistSection; compan
   const jumped = useLastJump('complete', filters);
   const [open, setOpen] = useState(false);
   const wanted = focus?.view === 'complete' && focus.section === section.id;
+  const ref = useFocusTarget<HTMLDivElement>('complete', sectionKey(section.id));
   useEffect(() => {
     if (wanted) setOpen(true);
   }, [wanted]);
@@ -200,7 +202,7 @@ function SectionCard({ section, companion }: { section: ChecklistSection; compan
 
   return (
     <Card>
-      <div className="flex flex-col gap-1">
+      <div ref={ref} tabIndex={-1} className="flex flex-col gap-1">
         <h2 className="text-[24px] leading-tight font-semibold">{section.title}</h2>
         <span className="flex flex-wrap items-center gap-2">
           <Chip tone={f.tone}>{f.label}</Chip>

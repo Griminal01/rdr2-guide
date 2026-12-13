@@ -357,6 +357,24 @@ const guide: ChapterGuide = {
     // 12
     {
       type: 'step',
+      node: 'c2.to-the-ends-of-the-earth',
+      // medium confidence: pin approximate (his camp is south of the oil fields).
+      start: {
+        text: 'William, at his camp south of the Heartland Oil Fields.',
+        spot: { place: 'heartland-oil-fields', nudge: [0, -250] },
+      },
+      giver: 'William',
+      tactics: [
+        'He needs four Yarrow. Check your satchel first: Hosea gave Arthur some in Chapter I.',
+        'If you’re short, Yarrow is common in the Heartlands grass; look for flat clusters of small white flowers.',
+        'Hand them over to finish. It costs nothing and earns honour.',
+      ],
+      reward: 'Honour and a Horse Reviver.',
+    },
+
+    // 13
+    {
+      type: 'step',
       node: 'c2.all-that-glitters',
       start: {
         text: 'Caliban’s Seat, the flat-topped rock south-west of camp.',
@@ -391,56 +409,7 @@ const guide: ChapterGuide = {
       spot: { place: 'cotorra-springs' },
     },
 
-    // 13
-    {
-      type: 'step',
-      node: 'c2.to-the-ends-of-the-earth',
-      // medium confidence: pin approximate (his camp is south of the oil fields).
-      start: {
-        text: 'William, at his camp south of the Heartland Oil Fields.',
-        spot: { place: 'heartland-oil-fields', nudge: [0, -250] },
-      },
-      giver: 'William',
-      tactics: [
-        'He needs four Yarrow. Check your satchel first: Hosea gave Arthur some in Chapter I.',
-        'If you’re short, Yarrow is common in the Heartlands grass; look for flat clusters of small white flowers.',
-        'Hand them over to finish. It costs nothing and earns honour.',
-      ],
-      reward: 'Honour and a Horse Reviver.',
-    },
-
     // 14
-    {
-      type: 'step',
-      node: 'c2.arcadia-for-amateurs-2',
-      start: {
-        text: 'Albert Mason again, north-west of Wallace Station, a couple of days after the first meeting.',
-        spot: { place: 'wallace-station', nudge: [-250, 250] },
-      },
-      giver: 'Albert Mason',
-      tactics: [
-        'Arrive before 6pm, or he’ll have gone for the day.',
-        'Wolves close in while he works; shoot them before they reach him.',
-        'One clean rifle or arrow hit per wolf keeps the pelts good; take the best to the Trapper or Pearson.',
-      ],
-    },
-
-    // 15
-    {
-      type: 'step',
-      node: 'c2.american-dreams-wallace-station',
-      start: {
-        text: 'South-west of Wallace Station, at night only (10pm to 5am).',
-        spot: { place: 'wallace-station', nudge: [-150, -250] },
-      },
-      tactics: [
-        'Ride out after 10pm; like the first site, it only appears at night.',
-        'Look for the body tied to a boulder, then search the rocks nearby for the rest and the message left with it.',
-        'The trail goes cold here for now; nothing else to do at this site.',
-      ],
-    },
-
-    // 16
     {
       type: 'step',
       node: 'c2.chez-porter-with-javier',
@@ -460,6 +429,37 @@ const guide: ChapterGuide = {
         { item: 'Barn stash', where: 'Under a crate in the barn.', missable: true },
       ],
       missables: ['Javier only offers this for a limited time, and the barn stash needs him. The house can still be robbed alone later.'],
+    },
+
+    // 15
+    {
+      type: 'step',
+      node: 'c2.arcadia-for-amateurs-2',
+      start: {
+        text: 'Albert Mason again, north-west of Wallace Station, a couple of days after the first meeting.',
+        spot: { place: 'wallace-station', nudge: [-250, 250] },
+      },
+      giver: 'Albert Mason',
+      tactics: [
+        'Arrive before 6pm, or he’ll have gone for the day.',
+        'Wolves close in while he works; shoot them before they reach him.',
+        'One clean rifle or arrow hit per wolf keeps the pelts good; take the best to the Trapper or Pearson.',
+      ],
+    },
+
+    // 16
+    {
+      type: 'step',
+      node: 'c2.american-dreams-wallace-station',
+      start: {
+        text: 'South-west of Wallace Station, at night only (10pm to 5am).',
+        spot: { place: 'wallace-station', nudge: [-150, -250] },
+      },
+      tactics: [
+        'Ride out after 10pm; like the first site, it only appears at night.',
+        'Look for the body tied to a boulder, then search the rocks nearby for the rest and the message left with it.',
+        'The trail goes cold here for now; nothing else to do at this site.',
+      ],
     },
 
     // 17
@@ -548,83 +548,7 @@ const guide: ChapterGuide = {
       spot: { place: 'riggs-station', nudge: [250, 0] },
     },
 
-    {
-      type: 'interlude',
-      id: 'ride-to-lake-isabella',
-      title: 'Tame the White Arabian at Lake Isabella',
-      // medium confidence: sources differ on when it first spawns (early in this chapter, or after the bear hunt with Hosea); both put it here by now.
-      why: 'A fast, free, top-tier horse roams wild on the frozen lake, far better than the stable horses you can afford now. The legendary White Bison lives there too.',
-      steps: [
-        'Wear a heavy coat and ride to frozen Lake Isabella in the north-west; the white horse roams its snowy shore.',
-        'Approach slowly, lasso it or walk up calmly, mount and keep it calm until it’s broken in.',
-        'Put your saddle on it, then bond by riding, brushing and feeding to settle it.',
-        'The Legendary White Bison also grazes around the lake: bring a rifle if you want its pelt.',
-      ],
-      spot: { place: 'lake-isabella' },
-    },
-
     // 19
-    {
-      type: 'step',
-      node: 'c2.the-noblest-of-men-and-a-woman-flaco-hernandez',
-      start: {
-        text: 'The Del Lobo camp at the cabin by Cairn Lake, south-west of Lake Isabella.',
-        spot: { place: 'cairn-lake' },
-      },
-      giver: 'Theodore Levin (photograph)',
-      tactics: [
-        'Ride in peacefully to go straight to the duel, or fight the Del Lobos first if you prefer.',
-        'In the duel he dives sideways: keep your aim on him and take the kill shot.',
-        'If you only disarm him, he draws a sawed-off you can’t shoot from his hand, so don’t settle for a disarm.',
-        'Photograph his body with the camera, then pick up his revolver straight away.',
-      ],
-      choices: [
-        {
-          id: 'c2-flaco-approach',
-          prompt: 'How did you approach Flaco’s camp?',
-          options: [
-            // medium confidence: effects inferred from mission descriptions.
-            { id: 'ride-in-peacefully', label: 'Ride in peacefully', effect: 'Leads straight to the duel.' },
-            { id: 'shoot-your-way-in', label: 'Shoot your way in', effect: 'A gunfight with his gang first, then the duel.' },
-          ],
-          best: 'ride-in-peacefully',
-          why: 'The revolver is the same either way; walking in saves ammunition and health for the duel.',
-        },
-      ],
-      loot: [{ item: 'Flaco’s Revolver', where: 'Dropped by Flaco after the duel.', missable: true }],
-      reward: 'Flaco’s Revolver, a unique sidearm.',
-    },
-
-    // 20
-    {
-      type: 'step',
-      node: 'c2.jenny-kirk',
-      start: {
-        text: 'Spider Gorge in Grizzlies West, Ambarino.',
-        spot: { place: 'spider-gorge' },
-      },
-      tactics: [
-        'Find the grave marker at Spider Gorge and use the prompt to pay respects.',
-        'It’s cold up here: wear a coat so Arthur’s health doesn’t drain.',
-      ],
-    },
-
-    // 21
-    {
-      type: 'step',
-      node: 'c2.arcadia-for-amateurs-3',
-      start: {
-        text: 'Albert Mason, north of Emerald Ranch, a couple of days after the wolf encounter.',
-        spot: { place: 'emerald-ranch', nudge: [0, 300] },
-      },
-      giver: 'Albert Mason',
-      tactics: [
-        'Arrive before 6pm.',
-        'Herd the wild horses towards Albert so he can photograph them. Ride behind and to the side of the herd and steer gently.',
-      ],
-    },
-
-    // 22
     {
       type: 'step',
       node: 'c2.geology-for-beginners',
@@ -645,7 +569,7 @@ const guide: ChapterGuide = {
       type: 'interlude',
       id: 'hunt-the-legendary-buck',
       title: 'Hunt the Legendary Buck in Big Valley',
-      why: 'Its range in Big Valley, north-west of Strawberry, is right by Francis Sinclair’s cabin and the next stop. The pelt unlocks unique clothing at the Trapper.',
+      why: 'Its range in Big Valley, north-west of Strawberry, is right by Francis Sinclair’s cabin, and the next couple of stops are in Big Valley too. The pelt unlocks unique clothing at the Trapper.',
       steps: [
         'Search the meadows of Big Valley with Eagle Eye for its tracks and follow them in.',
         'Approach crouched and slowly: deer bolt at noise. A rifle or the bow both work.',
@@ -654,7 +578,22 @@ const guide: ChapterGuide = {
       spot: { place: 'big-valley' },
     },
 
-    // 23
+    {
+      type: 'interlude',
+      id: 'search-vetters-echo',
+      title: 'Search Vetter’s Echo for Dutch’s pipe and Lenny’s watch',
+      // medium confidence: both items placed here by one request guide plus the location page.
+      why: 'If Dutch has asked for a pipe or Lenny for a silver pocket watch, both are in this Big Valley cabin, close to where you are now.',
+      steps: [
+        'Ride to the cabin at Vetter’s Echo in Big Valley, near the “W” of the West Elizabeth map label.',
+        'A grizzly may be inside: open the door with a rifle ready, or back off and wait for it to leave.',
+        'Take the pipe and the pocket watch, then hand them in at camp.',
+        'Dutch pays in spurs, Lenny in dynamite.',
+      ],
+      spot: { place: 'big-valley' },
+    },
+
+    // 20
     {
       type: 'step',
       node: 'c2.watsons-cabin',
@@ -686,17 +625,78 @@ const guide: ChapterGuide = {
 
     {
       type: 'interlude',
-      id: 'search-vetters-echo',
-      title: 'Search Vetter’s Echo for Dutch’s pipe and Lenny’s watch',
-      // medium confidence: both items placed here by one request guide plus the location page.
-      why: 'If Dutch has asked for a pipe or Lenny for a silver pocket watch, both are in this Big Valley cabin, close to where you are now.',
+      id: 'ride-to-lake-isabella',
+      title: 'Tame the White Arabian at Lake Isabella',
+      // medium confidence: sources differ on when it first spawns (early in this chapter, or after the bear hunt with Hosea); both put it here by now.
+      why: 'A fast, free, top-tier horse roams wild on the frozen lake, far better than the stable horses you can afford now. The legendary White Bison lives there too.',
       steps: [
-        'Ride to the cabin at Vetter’s Echo in Big Valley, near the “W” of the West Elizabeth map label.',
-        'A grizzly may be inside: open the door with a rifle ready, or back off and wait for it to leave.',
-        'Take the pipe and the pocket watch, then hand them in at camp.',
-        'Dutch pays in spurs, Lenny in dynamite.',
+        'Wear a heavy coat and ride to frozen Lake Isabella in the north-west; the white horse roams its snowy shore.',
+        'Approach slowly, lasso it or walk up calmly, mount and keep it calm until it’s broken in.',
+        'Put your saddle on it, then bond by riding, brushing and feeding to settle it.',
+        'The Legendary White Bison also grazes around the lake: bring a rifle if you want its pelt.',
       ],
-      spot: { place: 'big-valley' },
+      spot: { place: 'lake-isabella' },
+    },
+
+    // 21
+    {
+      type: 'step',
+      node: 'c2.jenny-kirk',
+      start: {
+        text: 'Spider Gorge in Grizzlies West, Ambarino.',
+        spot: { place: 'spider-gorge' },
+      },
+      tactics: [
+        'Find the grave marker at Spider Gorge and use the prompt to pay respects.',
+        'It’s cold up here: wear a coat so Arthur’s health doesn’t drain.',
+      ],
+    },
+
+    // 22
+    {
+      type: 'step',
+      node: 'c2.the-noblest-of-men-and-a-woman-flaco-hernandez',
+      start: {
+        text: 'The Del Lobo camp at the cabin by Cairn Lake, south-west of Lake Isabella.',
+        spot: { place: 'cairn-lake' },
+      },
+      giver: 'Theodore Levin (photograph)',
+      tactics: [
+        'Ride in peacefully to go straight to the duel, or fight the Del Lobos first if you prefer.',
+        'In the duel he dives sideways: keep your aim on him and take the kill shot.',
+        'If you only disarm him, he draws a sawed-off you can’t shoot from his hand, so don’t settle for a disarm.',
+        'Photograph his body with the camera, then pick up his revolver straight away.',
+      ],
+      choices: [
+        {
+          id: 'c2-flaco-approach',
+          prompt: 'How did you approach Flaco’s camp?',
+          options: [
+            // medium confidence: effects inferred from mission descriptions.
+            { id: 'ride-in-peacefully', label: 'Ride in peacefully', effect: 'Leads straight to the duel.' },
+            { id: 'shoot-your-way-in', label: 'Shoot your way in', effect: 'A gunfight with his gang first, then the duel.' },
+          ],
+          best: 'ride-in-peacefully',
+          why: 'The revolver is the same either way; walking in saves ammunition and health for the duel.',
+        },
+      ],
+      loot: [{ item: 'Flaco’s Revolver', where: 'Dropped by Flaco after the duel.', missable: true }],
+      reward: 'Flaco’s Revolver, a unique sidearm.',
+    },
+
+    // 23
+    {
+      type: 'step',
+      node: 'c2.arcadia-for-amateurs-3',
+      start: {
+        text: 'Albert Mason, north of Emerald Ranch, a couple of days after the wolf encounter.',
+        spot: { place: 'emerald-ranch', nudge: [0, 300] },
+      },
+      giver: 'Albert Mason',
+      tactics: [
+        'Arrive before 6pm.',
+        'Herd the wild horses towards Albert so he can photograph them. Ride behind and to the side of the herd and steer gently.',
+      ],
     },
 
     // 24

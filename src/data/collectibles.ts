@@ -96,6 +96,7 @@ const CIGARETTE_CARDS: ChecklistSection = {
   for100Note:
     'One complete set of 12 counts towards 100%. The other eleven sets are optional, though each pays a reward and all twelve pay a bonus.',
   unlock: 'c2',
+  startedBy: 'c2.smoking-and-other-hobbies',
   groups: [
     {
       id: 'famous-gunslingers',
@@ -1301,6 +1302,7 @@ const DINOSAUR_BONES: ChecklistSection = {
   for100Note:
     'Required: 100% asks for all 30 bones and her finished stranger quest, so mail every location to Deborah.',
   unlock: 'c2',
+  startedBy: 'c2.a-test-of-faith',
   groups: [
     {
       id: 'heartlands',
@@ -1592,6 +1594,7 @@ const ROCK_CARVINGS: ChecklistSection = {
   for100: 'required',
   for100Note: 'Required: 100% asks for all ten carvings and his finished stranger quest, so mail every one to Francis.',
   unlock: 'c2',
+  startedBy: 'c2.geology-for-beginners',
   groups: [
     {
       id: 'west-elizabeth',
@@ -1766,7 +1769,8 @@ const DREAMCATCHERS: ChecklistSection = {
           id: 'dreamcatchers.calibans-seat-west',
           name: "West of Caliban's Seat",
           detail: "West of the junction at Caliban's Seat, on the north side of the road that runs along the river.",
-          spot: { place: 'calibans-seat', nudge: [-250, 0] },
+          // estimated: kept on the Heartlands bank, between the Seat and the river.
+          spot: { place: 'calibans-seat', nudge: [-150, 60] },
           unlock: 'c2',
         },
         {

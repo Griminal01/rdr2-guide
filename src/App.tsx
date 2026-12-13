@@ -19,6 +19,7 @@ import { NextView } from './components/NextView';
 import { PinnedStrip, PinsContext, type PinsApi } from './components/pins';
 import { RevealContext, isTitleHidden, type RevealApi } from './components/reveal';
 import { RouteView } from './components/RouteView';
+import { GuideStepsProvider } from './components/whereToFind';
 import type { StepActions } from './components/StepRow';
 
 const viewFromHash = (): ViewId => {
@@ -131,40 +132,42 @@ export function App({ store }: { store?: KeyValueStore }) {
       <FocusContext.Provider value={focusApi}>
         <FiltersContext.Provider value={filtersApi}>
           <PinsContext.Provider value={pinsApi}>
-            <Header
-              progress={progress}
-              sheet={sheet}
-              onSheet={openSheet}
-              filterCount={activeFilterCount(filters)}
-              triggers={triggers}
-            >
-              <PinnedStrip view={view} state={state} open={companion.ui.pinsOpen} onOpen={companion.setPinsOpen} />
-            </Header>
+            <GuideStepsProvider unlocked={state.unlocked}>
+              <Header
+                progress={progress}
+                sheet={sheet}
+                onSheet={openSheet}
+                filterCount={activeFilterCount(filters)}
+                triggers={triggers}
+              >
+                <PinnedStrip view={view} state={state} open={companion.ui.pinsOpen} onOpen={companion.setPinsOpen} />
+              </Header>
 
-            {sheet === 'filter' && <FilterSheet companion={companion} onPick={jump} onClose={() => closeSheet()} />}
-            {sheet === 'backup' && <BackupSheet companion={companion} onClose={() => closeSheet()} />}
+              {sheet === 'filter' && <FilterSheet companion={companion} onPick={jump} onClose={() => closeSheet()} />}
+              {sheet === 'backup' && <BackupSheet companion={companion} onClose={() => closeSheet()} />}
 
-            {/* Set aside, not unmounted, while a sheet is open: nothing is lost underneath. */}
-            <main hidden={sheet !== null} className="mx-auto max-w-[440px] px-4 pt-4 pb-8">
-              {GUIDE_VIEWS.includes(current) && <GuideNav current={current} />}
-              {current === 'next' && <NextView companion={companion} actions={actions} />}
-              {current === 'route' && <RouteView view={view} actions={actions} />}
-              {current === 'guide' && <GuideView companion={companion} actions={actions} />}
-              {current === 'audit' && <AuditView view={view} actions={actions} />}
-              {current === 'complete' && <CompletionView companion={companion} />}
-              {current === 'hunt' && <HuntView companion={companion} />}
-              {current === 'challenges' && <ChallengesView companion={companion} />}
-              {current === 'map' && <MapView companion={companion} actions={actions} ui={mapUi} setUi={setMapUi} />}
-            </main>
-            <footer
-              hidden={sheet !== null}
-              className="mx-auto max-w-[440px] border-t border-line px-4 pt-6 pb-[calc(6rem+env(safe-area-inset-bottom))] text-sm text-mute"
-            >
-              Route adapted from the community guide “Best in the West 100%, Logical, and Chronological Order”. Works
-              offline; your progress never leaves this device unless you export it.
-            </footer>
-            {sheet !== null && <div className="pb-[calc(6rem+env(safe-area-inset-bottom))]" aria-hidden="true" />}
-            <BottomTabs current={current} />
+              {/* Set aside, not unmounted, while a sheet is open: nothing is lost underneath. */}
+              <main hidden={sheet !== null} className="mx-auto max-w-[440px] px-4 pt-4 pb-8">
+                {GUIDE_VIEWS.includes(current) && <GuideNav current={current} />}
+                {current === 'next' && <NextView companion={companion} actions={actions} />}
+                {current === 'route' && <RouteView view={view} actions={actions} />}
+                {current === 'guide' && <GuideView companion={companion} actions={actions} />}
+                {current === 'audit' && <AuditView view={view} actions={actions} />}
+                {current === 'complete' && <CompletionView companion={companion} />}
+                {current === 'hunt' && <HuntView companion={companion} />}
+                {current === 'challenges' && <ChallengesView companion={companion} />}
+                {current === 'map' && <MapView companion={companion} actions={actions} ui={mapUi} setUi={setMapUi} />}
+              </main>
+              <footer
+                hidden={sheet !== null}
+                className="mx-auto max-w-[440px] border-t border-line px-4 pt-6 pb-[calc(6rem+env(safe-area-inset-bottom))] text-sm text-mute"
+              >
+                Route adapted from the community guide “Best in the West 100%, Logical, and Chronological Order”. Works
+                offline; your progress never leaves this device unless you export it.
+              </footer>
+              {sheet !== null && <div className="pb-[calc(6rem+env(safe-area-inset-bottom))]" aria-hidden="true" />}
+              <BottomTabs current={current} />
+            </GuideStepsProvider>
           </PinsContext.Provider>
         </FiltersContext.Provider>
       </FocusContext.Provider>

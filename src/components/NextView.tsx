@@ -6,6 +6,7 @@ import { CatchUp, catchUpParts } from './CatchUp';
 import { accessibleName, kindLabel, NodeTitle, useReveal } from './reveal';
 import { TickButton, type StepActions } from './StepRow';
 import { btnPrimary, Card, ReasonChip, SectionTitle, TickMark } from './ui';
+import { WhereToFind, WhereToFindFold } from './whereToFind';
 
 /** What the handbill announces, by why the step comes first. */
 const HEADLINE: Readonly<Record<RecommendationReason, string>> = {
@@ -70,6 +71,7 @@ export function NextView({ companion, actions }: { companion: Companion; actions
                       {e}
                     </p>
                   ))}
+                  <WhereToFindFold node={r.node} />
                 </div>
               </li>
             ))}
@@ -114,7 +116,7 @@ function Handbill({ rec, actions }: { rec: Recommendation; actions: StepActions 
       <div className={`rounded-[9px] border px-4 pt-4 pb-4 ${missable ? 'border-crimson/45' : 'border-brass-deep/45'}`}>
         <p className="text-[15px] text-mute italic">{kindLabel(node)}</p>
         <h2 id={headingId} className={`mt-1 font-display text-[34px] leading-[1.05] ${missable ? 'text-crimson-ink' : 'text-brass'}`}>
-          {HEADLINE[rec.reason]}
+          {node.collection && (rec.reason === 'side' || rec.reason === 'high-value') ? 'Start a collection' : HEADLINE[rec.reason]}
         </h2>
         <div className="mt-3 flex flex-col text-[22px] leading-snug">
           <NodeTitle node={node} className="font-semibold text-ink" />
@@ -125,6 +127,7 @@ function Handbill({ rec, actions }: { rec: Recommendation; actions: StepActions 
             {e}
           </p>
         ))}
+        <WhereToFind node={node} />
         <button
           type="button"
           aria-pressed={false}

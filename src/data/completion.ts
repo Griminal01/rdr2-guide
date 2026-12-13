@@ -629,6 +629,7 @@ const LEGENDARY_FISH: ChecklistSection = {
   for100: 'required',
   for100Note: 'Required in full: 100% needs the A Fisher of Fish strand finished, which means all 13. Three can only be caught late in the game.',
   unlock: 'c3',
+  startedBy: 'c3.a-fisher-of-fish',
   groups: [
     {
       id: 'special-lake-lure',

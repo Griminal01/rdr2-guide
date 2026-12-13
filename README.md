@@ -15,6 +15,13 @@ where you are in the story and shows only what you have reached.
 - **Recommended next.** A ranked list of what to do now: anything you are
   about to miss first, then worthwhile side content that has just opened up,
   then reminders about choices you made, then the next story mission.
+- **Where to find it.** Each step says where it starts, with a jump to its
+  pin on the map and to its full guide entry. Collections that run all game
+  (cigarette cards, dinosaur bones, rock carvings, legendary fish, the
+  greenhouse orders) are marked "Start now, finish later", and those with a
+  checklist link straight to it.
+- **Less riding.** Within each stretch of free time the stops are ordered as
+  a short loop instead of zig-zagging across the map.
 - **Spoiler Firewall.** Later chapters are never searched, recommended or
   rendered; they don't exist in the page until you reach them. Even the next
   story mission's name stays hidden until you tap to show it.
@@ -119,6 +126,7 @@ set `BASE_PATH`, for example `BASE_PATH=/ npm run build`.
 ## Credits
 
 The route order is adapted from the community guide "Best in the West 100%,
-Logical, and Chronological Order". Missable and point-of-no-return notes cite
+Logical, and Chronological Order", with the stops in each stretch of free time
+reordered to cut down on riding (see the header of `src/data/route.ts`). Missable and point-of-no-return notes cite
 their sources in `src/data/annotations.ts`. Red Dead Redemption 2 is a
 trademark of Take-Two Interactive; this is an unofficial fan project.

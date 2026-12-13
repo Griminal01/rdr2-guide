@@ -80,6 +80,7 @@ function score(node: VisibleNode): Omit<Recommendation, 'node'> | null {
   if (m) extras.push('Missable later in the story.');
 
   if (node.value === 'high') {
+    if (node.collection) extras.unshift(node.collection);
     if (reminder) extras.unshift(reminder.text);
     return {
       reason: 'high-value',
@@ -102,7 +103,9 @@ function score(node: VisibleNode): Omit<Recommendation, 'node'> | null {
   return {
     reason: 'side',
     score: TIER_BASE.side + (m ? 50 : 0),
-    detail: node.wait ? `Optional free-time task (${node.wait.toLowerCase()}).` : 'Optional free-time task.',
+    detail:
+      node.collection ??
+      (node.wait ? `Optional free-time task (${node.wait.toLowerCase()}).` : 'Optional free-time task.'),
     extras,
   };
 }

@@ -57,6 +57,8 @@ export interface ChecklistSection {
   readonly for100Note: string;
   /** The whole section stays hidden until this chapter is unlocked. */
   readonly unlock: StoryChapter;
+  /** The route step that starts this collection, if one does: it links here. */
+  readonly startedBy?: string;
   readonly groups: readonly ChecklistGroup[];
 }
 

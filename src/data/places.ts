@@ -153,7 +153,10 @@ export const PLACES: readonly Place[] = Object.freeze([
   p('flatneck-station', 'Flatneck Station', 'new-hanover', 'site', -323, -341),
   p('heartland-oil-fields', 'Heartland Oil Fields', 'new-hanover', 'site', 930, 960), // medium confidence: one source
   p('heartland-overflow', 'Heartland Overflow', 'new-hanover', 'site', 1300, 560),
-  p('calibans-seat', "Caliban's Seat", 'new-hanover', 'site', 150, 300), // estimated
+  // estimated: "south and slightly west of Valentine", a short ride north of Máximo's bluff on the Dakota
+  // (https://reddead.fandom.com/wiki/Caliban%27s_Seat, https://reddead.fandom.com/wiki/All_That_Glitters),
+  // "to the south of Valentine" (https://www.ign.com/wikis/red-dead-redemption-2/Jack_Hall_Gang_Treasure_Map_1).
+  p('calibans-seat', "Caliban's Seat", 'new-hanover', 'site', -360, 180),
   p('downes-ranch', 'Downes Ranch', 'new-hanover', 'site', -840, 345),
   p('six-point-cabin', 'Six Point Cabin', 'new-hanover', 'site', -62, 1238),
   p('cumberland-falls', 'Cumberland Falls', 'new-hanover', 'site', -175, 1275), // estimated

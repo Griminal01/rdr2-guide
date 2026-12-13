@@ -181,4 +181,11 @@ describe('real route rules', () => {
     const view = createView(GRAPH, stateBefore('c2.money-lending-and-other-sins-iii', ['c2.camp-fast-travel']));
     expect(recommend(view).find((r) => r.node.id === 'c2.camp-fast-travel')?.reason).toBe('high-value');
   });
+
+  it('tells the player a collection step is done once the collector is met', () => {
+    const view = createView(GRAPH, stateBefore('c2.polite-society-valentine', ['c2.smoking-and-other-hobbies']));
+    const rec = recommend(view).find((r) => r.node.id === 'c2.smoking-and-other-hobbies');
+    expect(rec?.reason).toBe('side');
+    expect(rec?.detail).toMatch(/^Tick it once you’ve met him\./);
+  });
 });

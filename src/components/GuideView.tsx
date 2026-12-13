@@ -14,12 +14,12 @@ import {
 } from '../data/chapters';
 import type { CampRequest, CompanionActivity, GuideChoice, GuideReminder, Interlude } from '../data/chapters/types';
 import { guideExtraId } from '../data/mapPins';
-import { spotXY, type Spot } from '../data/places';
 import type { Companion } from '../state/useCompanion';
 import { useGuides } from '../state/useLazy';
 import { isFocused, useFocus, useFocusTarget } from './focus';
 import { useReveal } from './reveal';
 import { TickButton, type StepActions } from './StepRow';
+import { MapLink } from './whereToFind';
 import { btn, btnPrimary, Card, CheckButton, Chip, Disclosure, plural, Seal, SectionTitle, slip, struck } from './ui';
 
 /**
@@ -315,6 +315,7 @@ function GuideStepRow({
           {node?.status === 'missed' && <Chip tone="alert">Missed</Chip>}
           {!node && <Chip>Not reached yet</Chip>}
           {node?.value === 'high' && !done && <Chip tone="brass">High value</Chip>}
+          {node?.collection && !done && <Chip>Start now, finish later</Chip>}
         </span>
         {hidden ? (
           <button
@@ -363,23 +364,6 @@ function Detail({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-function MapLink({ spot }: { spot: Spot }) {
-  const { jump } = useFocus();
-  return (
-    <button
-      type="button"
-      onClick={() => jump({ view: 'map', ...spotXY(spot) })}
-      className="tap -ml-1 inline-flex items-center gap-1 self-start rounded-lg px-1 text-sm font-semibold text-sky"
-    >
-      <svg viewBox="0 0 16 16" className="size-4" aria-hidden="true">
-        <path d="M8 1.5a4.5 4.5 0 0 0-4.5 4.5c0 3.4 4.5 8.5 4.5 8.5s4.5-5.1 4.5-8.5A4.5 4.5 0 0 0 8 1.5z" fill="currentColor" />
-        <circle cx="8" cy="6" r="1.7" fill="#0e0c0b" />
-      </svg>
-      Show on map
-    </button>
-  );
-}
-
 function StepDetails({
   step,
   node,
@@ -398,7 +382,7 @@ function StepDetails({
     <>
       <Detail label="Start">
         <p>{step.start.text}</p>
-        {step.start.spot && <MapLink spot={step.start.spot} />}
+        {step.start.spot && <MapLink spot={step.start.spot} pinKey={`node:${step.node}`} />}
       </Detail>
       {step.giver && (
         <Detail label="Given by">

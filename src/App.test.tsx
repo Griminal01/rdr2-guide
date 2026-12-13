@@ -93,6 +93,8 @@ describe('Spoiler Firewall in the DOM', () => {
   it.each(ALL_VIEWS)('renders nothing locked on the %s view, even with everything expanded', async (name) => {
     render(<App store={seeded(state)} />);
     await go(name);
+    // Where-to-find folds come from the lazily loaded guide: sweep them too.
+    if (name === 'next' || name === 'route') await screen.findAllByRole('button', { name: 'Where to find it' });
     await expandAll();
     const text = domText();
 
@@ -575,3 +577,48 @@ describe('challenges tab', () => {
     expect(screen.getByRole('progressbar', { name: 'Overall completion' })).not.toHaveAttribute('aria-valuenow', '0');
   });
 });
+
+describe('where to find a step', () => {
+  it('says where a step starts, jumps to its pin, and waits for a hidden mission to be shown', async () => {
+    const user = userEvent.setup();
+    render(<App store={seeded(stateThrough('c2.who-is-not-without-sin'))} />);
+    const bill = (await screen.findByRole('heading', { name: 'Next in the story' })).closest('section') as HTMLElement;
+
+    // The next story mission is hidden, and so is where it starts.
+    const fold = await screen.findByRole('button', { name: 'Where to find it' });
+    expect(within(bill).queryByText('Where to find it')).toBeNull();
+    expect(domText()).not.toContain('wake Uncle by the wagons');
+
+    // A free-time step in the list unfolds to its start and a jump to the map.
+    await user.click(fold);
+    expect(screen.getByText('Phineas T. Ramsbottom, standing near Flatneck Station.')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Show on map' }));
+    await waitFor(() => expect(window.location.hash).toBe('#map'));
+    // The map opens with that step's pin picked out.
+    expect(await screen.findByRole('heading', { name: 'Smoking and Other Hobbies' })).toBeInTheDocument();
+
+    // Once the player shows the mission, the handbill says where it starts.
+    await go('next');
+    await user.click(screen.getAllByRole('button', { name: 'Tap to show mission name' })[0] as HTMLElement);
+    const shown = (await screen.findByRole('heading', { name: 'Next in the story' })).closest('section') as HTMLElement;
+    expect(within(shown).getByText('Where to find it')).toBeInTheDocument();
+    expect(within(shown).getByText('At camp in the morning: wake Uncle by the wagons.')).toBeInTheDocument();
+    expect(within(shown).getByRole('button', { name: 'How to do it' })).toBeInTheDocument();
+  });
+
+  it('takes a collection step straight to its full list on the 100% tab', async () => {
+    const user = userEvent.setup();
+    const state = stateThrough('c2.the-first-shall-be-last');
+    render(<App store={seeded(state)} />);
+    await go('route');
+    const row = (await screen.findAllByText('A Test of Faith')).map((el) => el.closest('li')).find(Boolean) as HTMLElement;
+    expect(within(row).getByText('Start now, finish later')).toBeInTheDocument();
+    await user.click(within(row).getByRole('button', { name: 'Where to find it' }));
+    await user.click(within(row).getByRole('button', { name: 'See all 30 on the 100% tab' }));
+    await waitFor(() => expect(window.location.hash).toBe('#complete'));
+    const bones = screen.getByRole('heading', { name: 'Dinosaur Bones' }).closest('div') as HTMLElement;
+    await waitFor(() => expect(document.activeElement).toBe(bones));
+    expect(screen.getAllByRole('button', { name: 'Hide the list' }).length).toBeGreaterThan(0);
+  });
+});
+

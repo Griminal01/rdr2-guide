@@ -100,10 +100,30 @@ export const NODE_NOTES: Readonly<Record<string, NodeAnnotation>> = {
   'c4.duchesses-and-other-animals': {
     value: 'high',
     valueNote: 'Pays out as you hand items in ($750 in total) and ends with a unique revolver and hat.',
+    // The route's own "(finish)" step closes the collection later.
+    collection: 'Tick it once you’ve met him. Hand in each list as it fills up; the route brings you back to finish.',
   },
   'c6.duchesses-and-other-animals-finish': {
     value: 'high',
     valueNote: 'Hand in the rest of the collection for the unique revolver and hat.',
+  },
+
+  // --- Collections this step only starts ---------------------------------
+  // Each runs for most of the game and has a "(finish)" step later in the
+  // route, so the step is done once the collector has been met. The chapter
+  // guides cite where each collector is and what they want.
+
+  'c2.smoking-and-other-hobbies': {
+    collection: 'Tick it once you’ve met him. Pick up cards as you go; the route brings you back to finish.',
+  },
+  'c2.a-test-of-faith': {
+    collection: 'Tick it once you’ve met her. Log bones as you pass them; the route brings you back to finish.',
+  },
+  'c2.geology-for-beginners': {
+    collection: 'Tick it once you’ve met him. Mail carvings in as you find them; the route brings you back to finish.',
+  },
+  'c3.a-fisher-of-fish': {
+    collection: 'Tick it once you’ve met him. Catch legendary fish as you pass them; the route brings you back to finish.',
   },
 
   // --- Missables -----------------------------------------------------------

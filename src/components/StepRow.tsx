@@ -5,6 +5,7 @@ import { DecisionPicker } from './DecisionPicker';
 import { useFocusTarget } from './focus';
 import { nodePin, PinButton } from './pins';
 import { Chip, struck, tickBox, TickMark } from './ui';
+import { WhereToFindFold } from './whereToFind';
 
 export interface StepActions {
   readonly setDone: (id: string, done: boolean) => void;
@@ -50,6 +51,7 @@ export function StepRow({ node, actions, jumpable = false }: { node: VisibleNode
           {kindLabel(node)}
           {missed && <Chip tone="alert">Missed</Chip>}
           {node.value === 'high' && !done && <Chip tone="brass">High value</Chip>}
+          {node.collection && !done && <Chip>Start now, finish later</Chip>}
         </span>
         <NodeTitle
           node={node}
@@ -61,11 +63,13 @@ export function StepRow({ node, actions, jumpable = false }: { node: VisibleNode
         {missable && <p className="text-[15px] font-semibold text-crimson-ink">{missable}</p>}
         {node.missable && !done && <p className="text-[15px] text-mute">{node.missable.note}</p>}
         {node.valueNote && !done && <p className="text-[15px] text-paper">{node.valueNote}</p>}
+        {node.collection && !done && <p className="text-[15px] text-paper">{node.collection}</p>}
         {node.reminders.map((r) => (
           <p key={r.decision + r.option} className="text-[15px] text-sky">
             {r.text}
           </p>
         ))}
+        <WhereToFindFold node={node} />
         {node.decision && <DecisionPicker decision={node.decision} decide={actions.decide} />}
       </div>
       <PinButton pinKey={nodePin(node.id)} label={accessibleName(node, isHidden(node))} />

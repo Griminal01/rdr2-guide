@@ -168,18 +168,11 @@ const guide: ChapterGuide = {
       ],
     },
     {
-      type: 'interlude',
-      id: 'e2-new-austin-legendary-animals',
-      title: 'Hunt the three New Austin legendary animals',
-      why: 'They only exist for John, they complete the last Trapper sets, and the Pronghorn’s horn makes a trinket that stops carcasses on your horse spoiling.',
-      steps: [
-        'Tatanka Bison: Hennigan’s Stead, south of Stillwater Creek and west of Thieves Landing.',
-        'Pronghorn: Río Bravo, between Rio Del Lobo Rock and Fort Mercer.',
-        'Cougar: Gaptooth Ridge, due west of Tumbleweed. It will charge, so keep Dead Eye ready.',
-        'Track each with Eagle Eye, approach from downwind and use your strongest rifle for a clean kill.',
-        'The fence turns their horns and fangs into trinkets; the Trapper takes the pelts for his garments.',
-      ],
-      spot: { place: 'stillwater-creek', nudge: [0, -300] },
+      type: 'step',
+      node: 'e2.an-american-inferno-burnt-out-4',
+      start: { text: 'Evelyn Miller’s cabin at Tanner’s Reach, a day after the last visit.', spot: MILLER_CABIN },
+      giver: 'Evelyn Miller',
+      tactics: ['Same as last time: leave food at his door with the prompt, then come back later.', 'The final part unlocks a full day after this one.'],
     },
     {
       type: 'interlude',
@@ -194,23 +187,18 @@ const guide: ChapterGuide = {
       spot: { place: 'hennigans-stead' },
     },
     {
-      type: 'step',
-      node: 'e2.an-american-inferno-burnt-out-4',
-      start: { text: 'Evelyn Miller’s cabin at Tanner’s Reach, a day after the last visit.', spot: MILLER_CABIN },
-      giver: 'Evelyn Miller',
-      tactics: ['Same as last time: leave food at his door with the prompt, then come back later.', 'The final part unlocks a full day after this one.'],
-    },
-    {
-      type: 'step',
-      node: 'e2.elias-green',
-      start: { text: 'Bounty poster at the Blackwater sheriff’s office.', spot: { place: 'blackwater' } },
-      giver: 'Blackwater sheriff (poster)',
-      tactics: [
-        'Wanted dead or alive for $90; he rides with the Skinner Brothers.',
-        'The search area is in Tall Trees west of Manzanita Post. Use Eagle Eye and check the south-west edge of the circle.',
-        'Expect other Skinners nearby. Hogtie him, or carry the body, back to the Blackwater sheriff.',
+      type: 'interlude',
+      id: 'e2-new-austin-legendary-animals',
+      title: 'Hunt the three New Austin legendary animals',
+      why: 'They only exist for John, they complete the last Trapper sets, and the Pronghorn’s horn makes a trinket that stops carcasses on your horse spoiling.',
+      steps: [
+        'Tatanka Bison: Hennigan’s Stead, south of Stillwater Creek and west of Thieves Landing.',
+        'Pronghorn: Río Bravo, between Rio Del Lobo Rock and Fort Mercer.',
+        'Cougar: Gaptooth Ridge, due west of Tumbleweed. It will charge, so keep Dead Eye ready.',
+        'Track each with Eagle Eye, approach from downwind and use your strongest rifle for a clean kill.',
+        'The fence turns their horns and fangs into trinkets; the Trapper takes the pelts for his garments.',
       ],
-      near: [{ text: 'Manzanita Post is the nearest landmark to the search area.', spot: { place: 'manzanita-post' } }],
+      spot: { place: 'stillwater-creek', nudge: [0, -300] },
     },
     {
       type: 'step',
@@ -239,6 +227,18 @@ const guide: ChapterGuide = {
     },
     {
       type: 'step',
+      node: 'e2.elias-green',
+      start: { text: 'Bounty poster at the Blackwater sheriff’s office.', spot: { place: 'blackwater' } },
+      giver: 'Blackwater sheriff (poster)',
+      tactics: [
+        'Wanted dead or alive for $90; he rides with the Skinner Brothers.',
+        'The search area is in Tall Trees west of Manzanita Post. Use Eagle Eye and check the south-west edge of the circle.',
+        'Expect other Skinners nearby. Hogtie him, or carry the body, back to the Blackwater sheriff.',
+      ],
+      near: [{ text: 'Manzanita Post is the nearest landmark to the search area.', spot: { place: 'manzanita-post' } }],
+    },
+    {
+      type: 'step',
       node: 'e2.a-quick-favor-for-an-old-friend',
       start: { text: 'Talk to Uncle, napping under a tree at Beecher’s Hope.', spot: HOME },
       giver: 'Uncle',
@@ -250,6 +250,18 @@ const guide: ChapterGuide = {
         'At the lake, shoot at the boat, not the man in it, until he rows back to shore.',
         'Gold: 5 headshots while covering Sadie, 4 hip-fire kills, no health items. Loot the bodies in Rhodes for chewing tobacco.',
       ],
+    },
+    {
+      type: 'interlude',
+      id: 'e2-last-dinosaur-bones',
+      title: 'Inspect the last dinosaur bone sites',
+      why: 'Deborah MacGuiness only sends her invitation once all 30 sites are mailed, and several lie in New Austin.',
+      steps: [
+        'Sweep New Austin with Eagle Eye: bone sites glow when you are close.',
+        'The final site only shows up once the rest of the strand has been started.',
+        'Mail the sites to her from any post office as you find them.',
+      ],
+      spot: { place: 'armadillo' },
     },
     {
       type: 'interlude',
@@ -286,27 +298,36 @@ const guide: ChapterGuide = {
       ],
     },
     {
-      type: 'interlude',
-      id: 'e2-last-dinosaur-bones',
-      title: 'Inspect the last dinosaur bone sites',
-      why: 'Deborah MacGuiness only sends her invitation once all 30 sites are mailed, and several lie in New Austin.',
-      steps: [
-        'Sweep New Austin with Eagle Eye: bone sites glow when you are close.',
-        'The final site only shows up once the rest of the strand has been started.',
-        'Mail the sites to her from any post office as you find them.',
+      type: 'step',
+      node: 'e2.visit-old-friends',
+      start: { text: 'Start with the general store in Rhodes.', spot: { place: 'rhodes' } },
+      tactics: [
+        'Rhodes: Pearson now runs the general store; walk in and talk to him.',
+        'Valentine: Mary-Beth waits on the train station platform.',
+        'Saint Denis: Tilly sits on a bench by the park next to the tailor’s shop.',
+        'Each is a short, optional conversation.',
       ],
-      spot: { place: 'armadillo' },
+      near: [
+        { text: 'Mary-Beth: the Valentine station platform.', spot: { place: 'valentine' } },
+        { text: 'Tilly: the park bench beside the Saint Denis tailor.', spot: { place: 'saint-denis' } },
+      ],
     },
     {
       type: 'step',
-      node: 'e2.a-test-of-faith-finish',
-      start: { text: 'Once all 30 sites are mailed and her invitation arrives, visit Deborah MacGuiness at Firwood Rise in Cumberland Forest.', spot: { place: 'cumberland-forest' } },
-      giver: 'Deborah MacGuiness',
+      node: 'e2.the-widow-of-willards-rest-revisit',
+      // medium confidence: Willard's Rest is not in the gazetteer; Fandom puts it
+      // north-east of Brandywine Drop, north of Annesburg.
+      start: {
+        text: 'Charlotte Balfour at Willard’s Rest, in Roanoke Ridge north of Annesburg.',
+        spot: { place: 'brandywine-drop', nudge: [300, 250] },
+      },
+      giver: 'Charlotte Balfour',
       tactics: [
-        'Mail any remaining bone sites from a post office, then wait for the invitation.',
-        'Ride to her homestead at Firwood Rise and go to the barn.',
+        'Ride to her homestead and talk to her; it is a short visit.',
+        'This visit only appears if all three earlier visits with her were finished.',
+        // medium confidence: inferred from Fandom's note on John meeting her without earlier visits.
+        'If her earlier visits never happened at all, John can take up her strand from the start instead.',
       ],
-      reward: 'The Jawbone Knife.',
     },
     {
       type: 'step',
@@ -334,35 +355,14 @@ const guide: ChapterGuide = {
     },
     {
       type: 'step',
-      node: 'e2.the-widow-of-willards-rest-revisit',
-      // medium confidence: Willard's Rest is not in the gazetteer; Fandom puts it
-      // north-east of Brandywine Drop, north of Annesburg.
-      start: {
-        text: 'Charlotte Balfour at Willard’s Rest, in Roanoke Ridge north of Annesburg.',
-        spot: { place: 'brandywine-drop', nudge: [300, 250] },
-      },
-      giver: 'Charlotte Balfour',
+      node: 'e2.a-test-of-faith-finish',
+      start: { text: 'Once all 30 sites are mailed and her invitation arrives, visit Deborah MacGuiness at Firwood Rise in Cumberland Forest.', spot: { place: 'cumberland-forest' } },
+      giver: 'Deborah MacGuiness',
       tactics: [
-        'Ride to her homestead and talk to her; it is a short visit.',
-        'This visit only appears if all three earlier visits with her were finished.',
-        // medium confidence: inferred from Fandom's note on John meeting her without earlier visits.
-        'If her earlier visits never happened at all, John can take up her strand from the start instead.',
+        'Mail any remaining bone sites from a post office, then wait for the invitation.',
+        'Ride to her homestead at Firwood Rise and go to the barn.',
       ],
-    },
-    {
-      type: 'step',
-      node: 'e2.visit-old-friends',
-      start: { text: 'Start with the general store in Rhodes.', spot: { place: 'rhodes' } },
-      tactics: [
-        'Rhodes: Pearson now runs the general store; walk in and talk to him.',
-        'Valentine: Mary-Beth waits on the train station platform.',
-        'Saint Denis: Tilly sits on a bench by the park next to the tailor’s shop.',
-        'Each is a short, optional conversation.',
-      ],
-      near: [
-        { text: 'Mary-Beth: the Valentine station platform.', spot: { place: 'valentine' } },
-        { text: 'Tilly: the park bench beside the Saint Denis tailor.', spot: { place: 'saint-denis' } },
-      ],
+      reward: 'The Jawbone Knife.',
     },
     {
       type: 'interlude',
@@ -400,14 +400,34 @@ const guide: ChapterGuide = {
     },
     {
       type: 'step',
-      node: 'e2.an-american-inferno-burnt-out-5-finish',
-      start: { text: 'Evelyn Miller’s cabin at Tanner’s Reach, when the marker returns.', spot: MILLER_CABIN },
-      giver: 'Evelyn Miller',
+      node: 'e2.susan-grimshaw-and-arthur-morgan',
+      start: { text: 'Susan Grimshaw: a hilltop above the railway south-west of Elysian Pool.', spot: { place: 'elysian-pool', nudge: [-300, -200] } },
       tactics: [
-        'Go inside the cabin.',
-        'Read the letter you find, take the watch from the desk, then use the prompt at the curtains.',
+        'Susan: climb the hill above the tracks south-west of Elysian Pool and pay your respects at the grave.',
+        'Arthur: a hilltop in the Grizzlies East north of Bacchus Bridge, above the Mysterious Hill Home, looking out towards Donner Falls.',
+        'Arthur’s grave reflects his honour: high honour brings flowers and an eagle, low honour a weathered stone and a coyote.',
+        'Use the prompt at each grave.',
       ],
-      reward: 'The strand is complete for the stranger count.',
+      near: [
+        {
+          // medium confidence: estimated from several written directions.
+          text: 'Arthur Morgan’s grave, north of Bacchus Bridge.',
+          spot: { place: 'bacchus-bridge', nudge: [100, 400] },
+        },
+      ],
+    },
+    {
+      type: 'step',
+      node: 'e2.otis-skinner',
+      start: { text: 'Bounty poster at the Blackwater sheriff’s office.', spot: { place: 'blackwater' } },
+      giver: 'Blackwater sheriff (poster)',
+      tactics: [
+        'Wanted dead or alive for $75.',
+        'He is with the Skinners south-west of Manzanita Post in Tall Trees: look for the man in the tall hat.',
+        'Fight from cover; Skinners like to rush in with machetes.',
+        'Bring him, or the body, back to the Blackwater sheriff.',
+      ],
+      near: [{ text: 'The Skinner ground lies south-west of Manzanita Post.', spot: { place: 'manzanita-post', nudge: [-300, -300] } }],
     },
     {
       type: 'step',
@@ -439,19 +459,6 @@ const guide: ChapterGuide = {
     },
     {
       type: 'step',
-      node: 'e2.otis-skinner',
-      start: { text: 'Bounty poster at the Blackwater sheriff’s office.', spot: { place: 'blackwater' } },
-      giver: 'Blackwater sheriff (poster)',
-      tactics: [
-        'Wanted dead or alive for $75.',
-        'He is with the Skinners south-west of Manzanita Post in Tall Trees: look for the man in the tall hat.',
-        'Fight from cover; Skinners like to rush in with machetes.',
-        'Bring him, or the body, back to the Blackwater sheriff.',
-      ],
-      near: [{ text: 'The Skinner ground lies south-west of Manzanita Post.', spot: { place: 'manzanita-post', nudge: [-300, -300] } }],
-    },
-    {
-      type: 'step',
       node: 'e2.smoking-and-other-hobbies-finish',
       start: { text: 'Any post office, with every cigarette card set complete.' },
       giver: 'Phineas T. Ramsbottom (by post)',
@@ -466,21 +473,14 @@ const guide: ChapterGuide = {
     },
     {
       type: 'step',
-      node: 'e2.susan-grimshaw-and-arthur-morgan',
-      start: { text: 'Susan Grimshaw: a hilltop above the railway south-west of Elysian Pool.', spot: { place: 'elysian-pool', nudge: [-300, -200] } },
+      node: 'e2.an-american-inferno-burnt-out-5-finish',
+      start: { text: 'Evelyn Miller’s cabin at Tanner’s Reach, when the marker returns.', spot: MILLER_CABIN },
+      giver: 'Evelyn Miller',
       tactics: [
-        'Susan: climb the hill above the tracks south-west of Elysian Pool and pay your respects at the grave.',
-        'Arthur: a hilltop in the Grizzlies East north of Bacchus Bridge, above the Mysterious Hill Home, looking out towards Donner Falls.',
-        'Arthur’s grave reflects his honour: high honour brings flowers and an eagle, low honour a weathered stone and a coyote.',
-        'Use the prompt at each grave.',
+        'Go inside the cabin.',
+        'Read the letter you find, take the watch from the desk, then use the prompt at the curtains.',
       ],
-      near: [
-        {
-          // medium confidence: estimated from several written directions.
-          text: 'Arthur Morgan’s grave, north of Bacchus Bridge.',
-          spot: { place: 'bacchus-bridge', nudge: [100, 400] },
-        },
-      ],
+      reward: 'The strand is complete for the stranger count.',
     },
     {
       type: 'step',

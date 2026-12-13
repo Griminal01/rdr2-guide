@@ -328,31 +328,6 @@ const guide: ChapterGuide = {
         'The Saint Denis gunsmith adds the LeMat Revolver. A letter at the Saint Denis post office opens Idealism and Pragmatism, and the greenhouse collector’s requests open even if you didn’t help him.',
     },
     {
-      type: 'interlude',
-      id: 'gather-plumes-and-orchids',
-      title: 'Gather egret plumes and orchids in Bayou Nwa',
-      why: 'The greenhouse collector north of Saint Denis pays as each request is complete, and his first list comes entirely from Bayou Nwa.',
-      steps: [
-        'Shoot Little, Reddish and Snowy Egrets until you have five plumes of each; small-game arrows or a varmint rifle keep them intact.',
-        'Pick 15 Lady of the Night orchids as you ride through the bayou.',
-        'Keep the plumes: nobody else buys egret plumes, so don’t sell them.',
-        // medium confidence: reported by players on GameFAQs only.
-        'Pick at least one orchid of each kind after he asks for it; some players find earlier ones don’t count.',
-      ],
-      spot: { place: 'bayou-nwa' },
-    },
-    {
-      type: 'step',
-      node: 'c4.a-bright-bouncing-boy-1',
-      start: { text: 'Marko Dragic, an inventor, at a pond on the west side of Saint Denis.', spot: { place: 'saint-denis' } },
-      giver: 'Marko Dragic',
-      tactics: [
-        'He hands you the controls of a remote-controlled boat: sink the ships marked in red and keep clear of the mines.',
-        'There are two rounds of four targets; go slowly around the mines rather than racing.',
-        'His next demonstration is in Roanoke Ridge at night, which the route leaves for later.',
-      ],
-    },
-    {
       type: 'step',
       node: 'c4.the-ties-that-bind-us',
       start: { text: 'Sampson Black and Wendell White, two fugitives hiding in the woods south of Rhodes.', spot: { place: 'rhodes', nudge: [0, -300] } },
@@ -379,31 +354,21 @@ const guide: ChapterGuide = {
     },
     {
       type: 'step',
-      node: 'c4.the-mercies-of-knowledge-2-3',
-      // medium confidence: the exact wagon route comes from the Fandom page only.
-      start: { text: 'The station clerk at Rhodes has the lead Professor Bell needs.', spot: { place: 'rhodes' } },
-      giver: 'Professor Bell',
+      node: 'c4.sean-macguire',
+      start: {
+        text: 'On the rise under the trees just north of Clemens Point, above the cliffs over Flat Iron Lake.',
+        spot: { place: 'clemens-point', nudge: [0, 250] },
+      },
       tactics: [
-        'Ask the clerk at Rhodes station about the shipment.',
-        'Intercept the moonshine wagon on the road into Saint Denis from Bluewater Marsh, past the wooden bridge.',
-        'Two riders guard it: drop them, take the wagon and drive it to the professor without wrecking it.',
+        'Ride up from the old camp at Clemens Point and look for the headstone under the trees.',
+        'Walk up to it and use the prompt to pay your respects.',
       ],
-      missables: ['Every part of this strand has to be finished before it closes later in the story.'],
-    },
-    {
-      type: 'interlude',
-      // medium confidence: availability this early is inferred from the boar
-      // being in an open area; the location is confirmed by Fandom and Polygon.
-      id: 'hunt-the-legendary-boar',
-      title: 'Hunt the Legendary Boar',
-      why: 'Its tusk makes the Boar Tusk Talisman, which slows how fast your horse’s health and stamina cores drain by 10%.',
-      steps: [
-        'It roams the northern edge of Bluewater Marsh, north-east of Lagras near the Kamassa River.',
-        'Use a rifle with strong ammo or improved arrows and aim for the head; it charges when hurt.',
-        'Skin it and sell the pelt to a trapper for unique clothing.',
-        'Craft the talisman at a fence from the Legendary Boar Tusk, a Gold Earring and Cobalt Petrified Wood.',
+      near: [
+        {
+          text: 'Green iguanas for the Materials Satchel live on the island just west of Clemens Point.',
+          spot: { place: 'clemens-point', nudge: [-300, 0] },
+        },
       ],
-      spot: { place: 'bluewater-marsh' },
     },
     {
       type: 'step',
@@ -433,20 +398,55 @@ const guide: ChapterGuide = {
     },
     {
       type: 'step',
-      node: 'c4.sean-macguire',
-      start: {
-        text: 'On the rise under the trees just north of Clemens Point, above the cliffs over Flat Iron Lake.',
-        spot: { place: 'clemens-point', nudge: [0, 250] },
-      },
+      node: 'c4.the-mercies-of-knowledge-2-3',
+      // medium confidence: the exact wagon route comes from the Fandom page only.
+      start: { text: 'The station clerk at Rhodes has the lead Professor Bell needs.', spot: { place: 'rhodes' } },
+      giver: 'Professor Bell',
       tactics: [
-        'Ride up from the old camp at Clemens Point and look for the headstone under the trees.',
-        'Walk up to it and use the prompt to pay your respects.',
+        'Ask the clerk at Rhodes station about the shipment.',
+        'Intercept the moonshine wagon on the road into Saint Denis from Bluewater Marsh, past the wooden bridge.',
+        'Two riders guard it: drop them, take the wagon and drive it to the professor without wrecking it.',
       ],
-      near: [
-        {
-          text: 'Green iguanas for the Materials Satchel live on the island just west of Clemens Point.',
-          spot: { place: 'clemens-point', nudge: [-300, 0] },
-        },
+      missables: ['Every part of this strand has to be finished before it closes later in the story.'],
+    },
+    {
+      type: 'interlude',
+      id: 'gather-plumes-and-orchids',
+      title: 'Gather egret plumes and orchids in Bayou Nwa',
+      why: 'The greenhouse collector north of Saint Denis pays as each request is complete, and his first list comes entirely from Bayou Nwa.',
+      steps: [
+        'Shoot Little, Reddish and Snowy Egrets until you have five plumes of each; small-game arrows or a varmint rifle keep them intact.',
+        'Pick 15 Lady of the Night orchids as you ride through the bayou.',
+        'Keep the plumes: nobody else buys egret plumes, so don’t sell them.',
+        // medium confidence: reported by players on GameFAQs only.
+        'Pick at least one orchid of each kind after he asks for it; some players find earlier ones don’t count.',
+      ],
+      spot: { place: 'bayou-nwa' },
+    },
+    {
+      type: 'interlude',
+      // medium confidence: availability this early is inferred from the boar
+      // being in an open area; the location is confirmed by Fandom and Polygon.
+      id: 'hunt-the-legendary-boar',
+      title: 'Hunt the Legendary Boar',
+      why: 'Its tusk makes the Boar Tusk Talisman, which slows how fast your horse’s health and stamina cores drain by 10%.',
+      steps: [
+        'It roams the northern edge of Bluewater Marsh, north-east of Lagras near the Kamassa River.',
+        'Use a rifle with strong ammo or improved arrows and aim for the head; it charges when hurt.',
+        'Skin it and sell the pelt to a trapper for unique clothing.',
+        'Craft the talisman at a fence from the Legendary Boar Tusk, a Gold Earring and Cobalt Petrified Wood.',
+      ],
+      spot: { place: 'bluewater-marsh' },
+    },
+    {
+      type: 'step',
+      node: 'c4.a-bright-bouncing-boy-1',
+      start: { text: 'Marko Dragic, an inventor, at a pond on the west side of Saint Denis.', spot: { place: 'saint-denis' } },
+      giver: 'Marko Dragic',
+      tactics: [
+        'He hands you the controls of a remote-controlled boat: sink the ships marked in red and keep clear of the mines.',
+        'There are two rounds of four targets; go slowly around the mines rather than racing.',
+        'His next demonstration is in Roanoke Ridge at night, which the route leaves for later.',
       ],
     },
     {
@@ -557,13 +557,33 @@ const guide: ChapterGuide = {
     },
     {
       type: 'step',
-      node: 'c4.the-artists-way-3',
-      start: { text: 'Charles Châtenay’s exhibition at Galerie Laurent in Saint Denis.', spot: { place: 'saint-denis' } },
-      giver: 'Charles Châtenay',
+      node: 'c4.oh-brother-1-2',
+      start: { text: 'The twins Proetus and Acrisius, in Valentine.', spot: { place: 'valentine' } },
+      giver: 'Proetus and Acrisius',
       tactics: [
-        'Stay out of trouble on the way in: causing a disturbance before the exhibition fails the strand.',
-        'Look round the gallery and enjoy the brawl that breaks out; there’s nothing you need to win.',
+        'Have a sidearm equipped: you can’t start without one.',
+        'First meeting: shoot the bottle off a twin’s head three times. Take your time and use Dead Eye.',
+        'Second meeting: punch each twin in the face, then in the stomach.',
+        'The last meeting comes later in the route.',
       ],
+    },
+    {
+      type: 'step',
+      node: 'c4.lindsey-wofford',
+      // medium confidence: pinned from Van Horn; the gazetteer's Fort Brennand
+      // sits in the wrong region (Fandom and IGN put it south-west of Van Horn).
+      start: {
+        text: 'His poster is at the Saint Denis police station. He’s holed up at Fort Brennand, south-west of Van Horn.',
+        spot: { place: 'van-horn', nudge: [-400, -400] },
+      },
+      giver: 'Saint Denis police (bounty poster)',
+      tactics: [
+        'Fort Brennand is a Lemoyne Raiders hideout, so expect company.',
+        'Approach peacefully: he walks out along a catwalk past some dynamite. Shoot it only if you’re happy to bring him in dead.',
+        'Bring him in alive for the full bounty.',
+        'A known bug sometimes pays only a few dollars on delivery.',
+      ],
+      reward: 'Up to $100.',
     },
     {
       type: 'interlude',
@@ -592,32 +612,12 @@ const guide: ChapterGuide = {
     },
     {
       type: 'step',
-      node: 'c4.lindsey-wofford',
-      // medium confidence: pinned from Van Horn; the gazetteer's Fort Brennand
-      // sits in the wrong region (Fandom and IGN put it south-west of Van Horn).
-      start: {
-        text: 'His poster is at the Saint Denis police station. He’s holed up at Fort Brennand, south-west of Van Horn.',
-        spot: { place: 'van-horn', nudge: [-400, -400] },
-      },
-      giver: 'Saint Denis police (bounty poster)',
+      node: 'c4.the-artists-way-3',
+      start: { text: 'Charles Châtenay’s exhibition at Galerie Laurent in Saint Denis.', spot: { place: 'saint-denis' } },
+      giver: 'Charles Châtenay',
       tactics: [
-        'Fort Brennand is a Lemoyne Raiders hideout, so expect company.',
-        'Approach peacefully: he walks out along a catwalk past some dynamite. Shoot it only if you’re happy to bring him in dead.',
-        'Bring him in alive for the full bounty.',
-        'A known bug sometimes pays only a few dollars on delivery.',
-      ],
-      reward: 'Up to $100.',
-    },
-    {
-      type: 'step',
-      node: 'c4.oh-brother-1-2',
-      start: { text: 'The twins Proetus and Acrisius, in Valentine.', spot: { place: 'valentine' } },
-      giver: 'Proetus and Acrisius',
-      tactics: [
-        'Have a sidearm equipped: you can’t start without one.',
-        'First meeting: shoot the bottle off a twin’s head three times. Take your time and use Dead Eye.',
-        'Second meeting: punch each twin in the face, then in the stomach.',
-        'The last meeting comes later in the route.',
+        'Stay out of trouble on the way in: causing a disturbance before the exhibition fails the strand.',
+        'Look round the gallery and enjoy the brawl that breaks out; there’s nothing you need to win.',
       ],
     },
     {
@@ -631,6 +631,30 @@ const guide: ChapterGuide = {
         'Don’t throw dynamite or fire bottles at the start: it fails the mission.',
         'Stay up high and take headshots as attackers cross the grounds.',
       ],
+    },
+    {
+      type: 'step',
+      node: 'c4.robbie-laidlaw',
+      // medium confidence: how the bounty triggers and the fight details come
+      // from Fandom and a video walkthrough description only.
+      start: {
+        text: 'The shack at Old Harry Fen, south-east of Braithwaite Manor. His poster then goes up at the Rhodes sheriff’s office.',
+        spot: { place: 'braithwaite-manor', nudge: [300, -300] },
+      },
+      giver: 'Rhodes sheriff (bounty poster)',
+      tactics: [
+        'With Mark Johnson already brought in, take the family photo from the shack at Old Harry Fen; picking it up earlier can stop the bounty appearing.',
+        'Read the newspaper scrap and the photo when you find them, then collect his poster in Rhodes.',
+        'When you track him down, an accomplice may tackle you, and he may set a field alight to cover his escape.',
+        'Hogtie him rather than kill him for the full $35.',
+      ],
+      reminders: [
+        {
+          choice: 'c4-mark-johnson-goodbye',
+          text: 'You’ve already brought Mark Johnson in, which this bounty needs.',
+        },
+      ],
+      reward: '$35.',
     },
     {
       type: 'step',
@@ -657,30 +681,6 @@ const guide: ChapterGuide = {
         'Expect a fight at the docks; it leaves you wanted, so ride clear or pay the bounty afterwards.',
       ],
       reward: 'A letter from Charles Châtenay.',
-    },
-    {
-      type: 'step',
-      node: 'c4.robbie-laidlaw',
-      // medium confidence: how the bounty triggers and the fight details come
-      // from Fandom and a video walkthrough description only.
-      start: {
-        text: 'The shack at Old Harry Fen, south-east of Braithwaite Manor. His poster then goes up at the Rhodes sheriff’s office.',
-        spot: { place: 'braithwaite-manor', nudge: [300, -300] },
-      },
-      giver: 'Rhodes sheriff (bounty poster)',
-      tactics: [
-        'With Mark Johnson already brought in, take the family photo from the shack at Old Harry Fen; picking it up earlier can stop the bounty appearing.',
-        'Read the newspaper scrap and the photo when you find them, then collect his poster in Rhodes.',
-        'When you track him down, an accomplice may tackle you, and he may set a field alight to cover his escape.',
-        'Hogtie him rather than kill him for the full $35.',
-      ],
-      reminders: [
-        {
-          choice: 'c4-mark-johnson-goodbye',
-          text: 'You’ve already brought Mark Johnson in, which this bounty needs.',
-        },
-      ],
-      reward: '$35.',
     },
     {
       type: 'step',
@@ -770,44 +770,6 @@ const guide: ChapterGuide = {
       ],
     },
     {
-      type: 'interlude',
-      id: 'catch-the-legendary-longnose-gar',
-      title: 'Catch the Legendary Longnose Gar',
-      why: 'It lives in the swamp between Lagras and Lakay, and it counts towards the legendary fish for A Fisher of Fish.',
-      steps: [
-        'Buy a Special Swamp Lure at the Lagras bait shop; it’s stocked once A Fisher of Fish has started.',
-        'Fish from the north-west corner of Lakay, casting north into the swamp.',
-        'Let the line run when it strains, then reel in when it slackens; legendary fish fight for a long time.',
-        // medium confidence: mailing the fish is described by GameFAQs only.
-        'Mail it to Jeremy Gill from a post office.',
-      ],
-      spot: { place: 'lakay', nudge: [0, 100] },
-    },
-    {
-      type: 'interlude',
-      id: 'craft-the-materials-satchel',
-      title: 'Hunt the pelts for the Materials Satchel',
-      why: 'All three perfect pelts it needs can be found around Lemoyne, and a bigger satchel carries more crafting materials.',
-      steps: [
-        'Unlock it by crafting three recipes at a campfire.',
-        'Get a perfect deer and a perfect boar: three-star animals, a clean headshot with a bow or rifle.',
-        'Get a perfect green iguana from the island just west of Clemens Point, with small-game arrows or a varmint rifle.',
-        'Take the pelts to Pearson and craft it at his wagon.',
-      ],
-      spot: { place: 'clemens-point', nudge: [-300, 0] },
-    },
-    {
-      type: 'step',
-      node: 'c4.arcadia-for-amateurs-4',
-      start: { text: 'Albert Mason, on the east side of the swamp around Lagras, before 6 pm.', spot: { place: 'lagras', nudge: [300, 0] } },
-      giver: 'Albert Mason',
-      tactics: [
-        'He only appears at least two in-game days after his last photo, and only before 6 pm.',
-        'Row him to the three spots he picks.',
-        'At the westernmost spot, jump out and lure the gator into his shot, then get back in the boat quickly.',
-      ],
-    },
-    {
       type: 'step',
       node: 'c4.idealism-and-pragmatism-for-beginners-2-3-finish',
       start: { text: 'The Mayor, at his mansion in Saint Denis.', spot: { place: 'saint-denis' } },
@@ -853,6 +815,44 @@ const guide: ChapterGuide = {
       ],
       loot: [{ item: 'Electric Chair Blueprint', where: 'At the demonstration, once it’s over.', missable: true }],
       missables: ['Finish the strand here; it can’t be completed later in the story.'],
+    },
+    {
+      type: 'step',
+      node: 'c4.arcadia-for-amateurs-4',
+      start: { text: 'Albert Mason, on the east side of the swamp around Lagras, before 6 pm.', spot: { place: 'lagras', nudge: [300, 0] } },
+      giver: 'Albert Mason',
+      tactics: [
+        'He only appears at least two in-game days after his last photo, and only before 6 pm.',
+        'Row him to the three spots he picks.',
+        'At the westernmost spot, jump out and lure the gator into his shot, then get back in the boat quickly.',
+      ],
+    },
+    {
+      type: 'interlude',
+      id: 'catch-the-legendary-longnose-gar',
+      title: 'Catch the Legendary Longnose Gar',
+      why: 'It lives in the swamp between Lagras and Lakay, and it counts towards the legendary fish for A Fisher of Fish.',
+      steps: [
+        'Buy a Special Swamp Lure at the Lagras bait shop; it’s stocked once A Fisher of Fish has started.',
+        'Fish from the north-west corner of Lakay, casting north into the swamp.',
+        'Let the line run when it strains, then reel in when it slackens; legendary fish fight for a long time.',
+        // medium confidence: mailing the fish is described by GameFAQs only.
+        'Mail it to Jeremy Gill from a post office.',
+      ],
+      spot: { place: 'lakay', nudge: [0, 100] },
+    },
+    {
+      type: 'interlude',
+      id: 'craft-the-materials-satchel',
+      title: 'Hunt the pelts for the Materials Satchel',
+      why: 'All three perfect pelts it needs can be found around Lemoyne, and a bigger satchel carries more crafting materials.',
+      steps: [
+        'Unlock it by crafting three recipes at a campfire.',
+        'Get a perfect deer and a perfect boar: three-star animals, a clean headshot with a bow or rifle.',
+        'Get a perfect green iguana from the island just west of Clemens Point, with small-game arrows or a varmint rifle.',
+        'Take the pelts to Pearson and craft it at his wagon.',
+      ],
+      spot: { place: 'clemens-point', nudge: [-300, 0] },
     },
     {
       type: 'step',

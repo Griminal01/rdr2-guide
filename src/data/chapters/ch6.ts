@@ -632,11 +632,20 @@ const guide: ChapterGuide = {
     },
     {
       type: 'step',
-      node: 'c6.oh-brother-finish',
-      start: { text: 'Helen and the twins, at Cumberland Falls.', spot: { place: 'cumberland-falls' } },
+      node: 'c6.van-horn-mansion',
+      start: {
+        text: 'An abandoned two-storey house south-west of Van Horn Trading Post, just off the road to Saint Denis.',
+        spot: { place: 'van-horn' },
+      },
       tactics: [
-        'Push the brothers’ barrels down the river when they ask, then ride down after them with Helen.',
-        'Never shoot either twin, and don’t leave Helen behind.',
+        'Two outlaws are asleep inside. Step softly: getting too close, or taking the money, wakes them.',
+        'Be ready for a fight when you take the money, or deal with them before they wake.',
+        'Being chased past the house can set it off early and lose the loot.',
+      ],
+      // medium confidence: the chase warning comes from Fandom only.
+      loot: [
+        { item: '$50', where: 'On the table downstairs.' },
+        { item: 'Cocaine gum, crackers, coffee, Guarma rum and premium cigarettes', where: 'Around the downstairs room.' },
       ],
     },
     {
@@ -670,20 +679,11 @@ const guide: ChapterGuide = {
     },
     {
       type: 'step',
-      node: 'c6.van-horn-mansion',
-      start: {
-        text: 'An abandoned two-storey house south-west of Van Horn Trading Post, just off the road to Saint Denis.',
-        spot: { place: 'van-horn' },
-      },
+      node: 'c6.oh-brother-finish',
+      start: { text: 'Helen and the twins, at Cumberland Falls.', spot: { place: 'cumberland-falls' } },
       tactics: [
-        'Two outlaws are asleep inside. Step softly: getting too close, or taking the money, wakes them.',
-        'Be ready for a fight when you take the money, or deal with them before they wake.',
-        'Being chased past the house can set it off early and lose the loot.',
-      ],
-      // medium confidence: the chase warning comes from Fandom only.
-      loot: [
-        { item: '$50', where: 'On the table downstairs.' },
-        { item: 'Cocaine gum, crackers, coffee, Guarma rum and premium cigarettes', where: 'Around the downstairs room.' },
+        'Push the brothers’ barrels down the river when they ask, then ride down after them with Helen.',
+        'Never shoot either twin, and don’t leave Helen behind.',
       ],
     },
     {

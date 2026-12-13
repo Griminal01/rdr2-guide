@@ -321,6 +321,21 @@ const guide: ChapterGuide = {
     // --- 13 ------------------------------------------------------------------
     {
       type: 'step',
+      node: 'c3.american-dreams-braithwaite',
+      // medium confidence: nudge from "east of Braithwaite Manor, by the S of Meadows on the map".
+      start: {
+        text: 'Under a large tree east of Braithwaite Manor, near the “S” of “Meadows” on the map.',
+        spot: { place: 'braithwaite-manor', nudge: [400, 100] },
+      },
+      tactics: [
+        'Examine the grisly scene under the tree and take the clue left there, a piece of a map.',
+        'Nothing else to do here once you have the clue.',
+      ],
+      reward: 'Another clue towards finding the killer.',
+    },
+    // --- 14 ------------------------------------------------------------------
+    {
+      type: 'step',
       node: 'c3.a-fisher-of-fish',
       // medium confidence: Gill Landing per Fandom; no gazetteer entry, pinned to the lake.
       start: { text: 'Jeremy Gill at Gill Landing, his jetty and fishing shack on Flat Iron Lake.', spot: { place: 'flat-iron-lake' } },
@@ -354,21 +369,6 @@ const guide: ChapterGuide = {
       ],
       // medium confidence: location from GameFAQs and Shacknews; the Kieran trigger is reported, not certain.
       spot: { place: 'clemens-point', nudge: [-150, -400] },
-    },
-    // --- 14 ------------------------------------------------------------------
-    {
-      type: 'step',
-      node: 'c3.american-dreams-braithwaite',
-      // medium confidence: nudge from "east of Braithwaite Manor, by the S of Meadows on the map".
-      start: {
-        text: 'Under a large tree east of Braithwaite Manor, near the “S” of “Meadows” on the map.',
-        spot: { place: 'braithwaite-manor', nudge: [400, 100] },
-      },
-      tactics: [
-        'Examine the grisly scene under the tree and take the clue left there, a piece of a map.',
-        'Nothing else to do here once you have the clue.',
-      ],
-      reward: 'Another clue towards finding the killer.',
     },
     // --- 15 ------------------------------------------------------------------
     {

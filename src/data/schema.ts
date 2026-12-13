@@ -23,6 +23,8 @@ export interface RouteChapter extends Omit<ChapterDef, 'pointOfNoReturn' | 'audi
 export interface NodeAnnotation {
   readonly value?: 'high';
   readonly valueNote?: string;
+  /** See NodeDef.collection. */
+  readonly collection?: string;
   readonly missable?: MissableDef;
   readonly decision?: DecisionDef;
   readonly reminders?: readonly ReminderDef[];

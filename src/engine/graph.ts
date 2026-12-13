@@ -379,6 +379,8 @@ export interface VisibleNode {
   readonly wait: string | null;
   readonly value: 'high' | null;
   readonly valueNote: string | null;
+  /** Set when the step only starts a long collection: what to do now. */
+  readonly collection: string | null;
   readonly keywords: readonly string[];
   readonly missable: VisibleMissable | null;
   /** The choice made during this node: exposed only once the node is done. */
@@ -462,6 +464,7 @@ export function createView(graph: Graph, state: CompanionState): SpoilerSafeView
         wait: n.wait ?? null,
         value: n.value ?? null,
         valueNote: n.valueNote ?? null,
+        collection: n.collection ?? null,
         keywords: n.keywords ?? [],
         missable: n.missable ? visibleMissable(graph, state, status, reached, n.missable, nextMainNumber) : null,
         decision:
