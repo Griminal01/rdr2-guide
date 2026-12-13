@@ -124,25 +124,47 @@ describe('Spoiler Firewall in the DOM', () => {
   // Robberies named after a place may be named as places (map labels, item locations).
   const hidden = [...GRAPH.nodes.values()].filter((n) => !view.byId.has(n.id) && !PLACE_NAMED.has(n.id));
 
+  /** The page as it stands names nothing locked: no ids, hidden titles, unreached chapters or the next mission. */
+  function expectNothingLocked(where: string) {
+    const text = domText();
+    // Node ids are derived from titles, so they must never reach the DOM.
+    expect(text, where).not.toMatch(/(?:^|[^a-z0-9])(?:c[1-6]|e[12])\.[a-z]/);
+    for (const node of hidden) {
+      if (!visibleTitles.includes(node.title)) expect(text, `${where}: ${node.id}`).not.toContain(node.title);
+    }
+    for (const ch of GRAPH.chapters.filter((c) => !view.chapters.some((v) => v.id === c.id))) {
+      expect(text, `${where}: ${ch.id}`).not.toContain(ch.camp);
+      expect(text, `${where}: ${ch.id}`).not.toContain(ch.title);
+    }
+    const next = GRAPH.nodes.get(view.nextMain as string)?.title as string;
+    expect(text, `${where}: next story mission`).not.toContain(next);
+  }
+
   it.each(ALL_VIEWS)('renders nothing locked on the %s view, even with everything expanded', async (name) => {
     render(<App store={seeded(state)} />);
     await go(name);
     // How to do it comes from the lazily loaded guide: sweep it too.
     if (name === 'guide') await screen.findAllByRole('button', { name: 'How to do it' });
     await expandAll();
-    const text = domText();
+    expectNothingLocked(name);
+    if (name !== 'guide') return;
 
-    // Node ids are derived from titles, so they must never reach the DOM.
-    expect(text).not.toMatch(/(?:^|[^a-z0-9])(?:c[1-6]|e[12])\.[a-z]/);
-    for (const node of hidden) {
-      if (!visibleTitles.includes(node.title)) expect(text, node.id).not.toContain(node.title);
+    // Every other reached chapter's page too (Chapter I included), each with its missables card, all expanded.
+    const user = userEvent.setup();
+    const others = view.chapters.filter((c) => c.id !== view.current);
+    expect(others.length).toBeGreaterThan(0);
+    for (const ch of others) {
+      // expandAll opens the header's sheets too: put the page back first.
+      if ((document.querySelector('main') as HTMLElement).hidden) await user.keyboard('{Escape}');
+      const picker = screen.getByRole('button', { name: 'Other chapters' });
+      if (picker.getAttribute('aria-expanded') === 'false') await user.click(picker);
+      await user.click(screen.getByRole('button', { name: ch.title }));
+      await waitFor(() => expect(screen.queryByText('Loading the guide…')).toBeNull());
+      expect(screen.getByRole('heading', { name: ch.title })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Can be lost in this chapter' })).toBeInTheDocument();
+      await expandAll();
+      expectNothingLocked(`guide, ${ch.id}`);
     }
-    for (const ch of GRAPH.chapters.filter((c) => !view.chapters.some((v) => v.id === c.id))) {
-      expect(text, ch.id).not.toContain(ch.camp);
-      expect(text, ch.id).not.toContain(ch.title);
-    }
-    const next = GRAPH.nodes.get(view.nextMain as string)?.title as string;
-    expect(text, 'next story mission').not.toContain(next);
   });
 
   it('never loads a gated guide or the memorial list before its gate is opened', async () => {
@@ -1040,28 +1062,46 @@ describe('catching up', () => {
 describe('pinned goals', () => {
   it('pins up to three goals, keeps them across visits, and jumps to them', async () => {
     const user = userEvent.setup();
-    // Three open side steps listed under "Then" here.
+    const pinName = (b: HTMLElement) => (b.getAttribute('aria-label') ?? '').replace('Pin goal: ', '');
+    // Open side steps listed under "Then" here.
     const store = seeded(stateThrough('c2.good-honest-snake-oil'));
     const { unmount } = render(<App store={store} />);
+
+    // Two steps from Guide rows...
     await go('guide');
-    const then = screen.getByRole('region', { name: 'Then' });
-    const pins = within(then).getAllByRole('button', { name: /^Pin goal: / });
-    for (const b of pins.slice(0, 3)) await user.click(b);
+    const rows = within(screen.getByRole('region', { name: 'Then' })).getAllByRole('button', { name: /^Pin goal: / });
+    const steps = rows.slice(0, 2).map(pinName);
+    expect(steps).toHaveLength(2);
+    for (const b of rows.slice(0, 2)) await user.click(b);
+    // ...and a checklist entry from the 100% tab.
+    await go('complete');
+    await user.click(screen.getAllByRole('button', { name: 'Show the list' })[0] as HTMLElement);
+    const entry = screen.getAllByRole('button', { name: /^Pin goal: / })[0] as HTMLElement;
+    const entryName = pinName(entry);
+    await user.click(entry);
     expect(screen.getAllByRole('button', { name: /^Pin goal: .*\(all 3 pins in use\)$/ })[0]).toBeDisabled();
-    const strip = screen.getByRole('button', { name: /^Pinned goals/ });
-    expect(strip).toHaveTextContent('3 to do');
+    expect(screen.getByRole('button', { name: /^Pinned goals/ })).toHaveTextContent('3 to do');
     unmount();
 
+    // Kept across visits, and each goal jumps to its own tab.
     render(<App store={store} />);
     await go('map');
-    const goal = screen.getAllByRole('button', { name: /^Unpin goal: / })[0] as HTMLElement;
-    const name = (goal.getAttribute('aria-label') ?? '').replace('Unpin goal: ', '');
-    const header = screen.getByRole('banner');
-    const target = within(header)
-      .getAllByRole('button')
-      .find((b) => b.textContent?.includes(name) && !b.getAttribute('aria-label')) as HTMLElement;
-    await user.click(target);
-    await landedOn(name);
+    const strip = screen.getByRole('button', { name: /^Pinned goals/ });
+    if (strip.getAttribute('aria-expanded') === 'false') await user.click(strip);
+    const goal = (name: string) =>
+      within(screen.getByRole('banner'))
+        .getAllByRole('button')
+        .find((b) => b.textContent?.includes(name) && !b.getAttribute('aria-label')) as HTMLElement;
+    for (const name of [...steps, entryName]) expect(goal(name), name).toBeDefined();
+
+    await user.click(goal(entryName));
+    await waitFor(() => expect(screen.getByRole('link', { name: '100%' })).toHaveAttribute('aria-current', 'page'));
+    await waitFor(() => expect(document.activeElement?.tagName).toBe('LI'));
+    expect(document.activeElement?.textContent).toContain(entryName);
+    expect(document.activeElement).toHaveClass('flash');
+
+    await user.click(goal(steps[0] as string));
+    await landedOn(steps[0] as string);
   });
 
   it('shows a pinned next story mission by its kind only until tapped', async () => {
