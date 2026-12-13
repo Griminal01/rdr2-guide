@@ -90,11 +90,16 @@ export function pageEntries(input: {
   return entries;
 }
 
-/** Keys of the finished run at the head of the entries that are not `ahead`; empty unless the run is three or more. */
+/**
+ * Keys of the finished entries (steps and ticked errands, not `ahead`) before
+ * the first unfinished step, or of every finished entry when no step is left
+ * unfinished. An unticked errand before that step is not folded: it stays
+ * listed in place. Empty unless three or more entries would be folded.
+ */
 export function leadingDone(entries: readonly PageEntry[]): ReadonlySet<string> {
   const shown = entries.filter((e) => !e.ahead);
-  const end = shown.findIndex((e) => !e.done);
-  const run = end === -1 ? shown : shown.slice(0, end);
+  const end = shown.findIndex((e) => e.type === 'step' && !e.done);
+  const run = (end === -1 ? shown : shown.slice(0, end)).filter((e) => e.done);
   return run.length >= 3 ? new Set(run.map((e) => e.key)) : new Set();
 }
 

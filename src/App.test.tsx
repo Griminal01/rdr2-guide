@@ -426,6 +426,20 @@ describe('the Guide screen', () => {
     expect(finished()).toBe(before + 1 + tucked);
   });
 
+  it('folds every finished step before the first open one, leaving unticked errands in place', async () => {
+    render(<App store={seeded(MID_C2)} />);
+    await go('guide');
+    const fold = within(then()).getByRole('button', { name: /^Show \d+ finished steps$/ });
+    expect(Number(/\d+/.exec(fold.textContent ?? '')?.[0])).toBeGreaterThan(3);
+    // Before it is opened, no finished step is listed under "Then"...
+    expect(within(then()).queryAllByRole('button', { name: /^Mark not done: / })).toHaveLength(0);
+    // ...but an unticked errand before the first open step still is, ahead of that step.
+    const rows = within(then()).getAllByRole('listitem');
+    const firstOpenStep = rows.findIndex((r) => within(r).queryByRole('button', { name: /^Mark done: (?!Stop and do this)/ }));
+    expect(firstOpenStep).toBeGreaterThan(0);
+    expect(within(rows[0] as HTMLElement).getByText('Stop and do this')).toBeInTheDocument();
+  });
+
   it('keeps steps you have not reached out of the page until you look ahead, and sealed after', async () => {
     const user = userEvent.setup();
     const view = createView(GRAPH, MID_C2);
@@ -573,7 +587,10 @@ describe('the Guide screen', () => {
     if (open) expect(within(then()).getAllByText(open.title).length).toBeGreaterThan(0);
     // The line of the earlier gated guide test: no import before the tap (see above). The tap opens it.
     await user.click(screen.getByRole('button', { name: 'Open the guide' }));
-    expect((await screen.findAllByRole('button', { name: 'How to do it' })).length).toBeGreaterThan(0);
+    await waitFor(() => expect(screen.queryByText('Loading the guide…')).toBeNull());
+    // Nearly all of the chapter is finished here, so its rows (and their how-to) are behind the fold.
+    await user.click(within(then()).getByRole('button', { name: /^Show \d+ finished steps$/ }));
+    expect(within(then()).getAllByRole('button', { name: 'How to do it' }).length).toBeGreaterThan(0);
     expect(imported).toContain('c3');
     expect(Object.keys(saved(store).unlocked)).toEqual(['c3']);
   });

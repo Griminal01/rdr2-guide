@@ -100,6 +100,32 @@ describe('leadingDone', () => {
   it('folds a chapter that is entirely finished', () => {
     expect(leadingDone([step('a', true), step('b', true), step('c', true)]).size).toBe(3);
   });
+  const errand = (id: string, done: boolean, ahead = false): PageEntry => ({
+    type: 'errand',
+    key: `errand:${id}`,
+    errand: { type: 'interlude', id, title: id, why: '', steps: [] },
+    done,
+    ahead,
+  });
+  it('folds past an unticked errand, leaving the errand listed, up to the first unfinished step', () => {
+    const out = leadingDone([
+      step('a', true),
+      errand('x', false),
+      step('b', true),
+      errand('y', true),
+      step('c', true),
+      step('d', false),
+      step('e', true),
+    ]);
+    expect([...out]).toEqual(['node:a', 'node:b', 'errand:y', 'node:c']);
+  });
+  it('counts only the folded entries towards three', () => {
+    expect(leadingDone([step('a', true), errand('x', false), step('b', true), step('c', false)]).size).toBe(0);
+  });
+  it('folds every finished entry when no step is left unfinished', () => {
+    const out = leadingDone([step('a', true), errand('x', false), step('b', true), step('c', true)]);
+    expect([...out]).toEqual(['node:a', 'node:b', 'node:c']);
+  });
 });
 
 describe('locate', () => {
