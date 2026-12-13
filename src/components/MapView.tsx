@@ -1085,7 +1085,7 @@ function YourRide({
       </p>
       {ride.earlier > 0 && (
         <p className="mt-1 text-sm text-mute">
-          {plural(ride.earlier, 'stop')} from earlier {ride.earlier === 1 ? 'is' : 'are'} still open too; they’re on the Route screen.
+          {plural(ride.earlier, 'stop')} from earlier {ride.earlier === 1 ? 'is' : 'are'} still open too; they’re in the Guide.
         </p>
       )}
       <ol className="mt-2 flex flex-col">

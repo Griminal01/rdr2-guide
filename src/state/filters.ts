@@ -1,7 +1,7 @@
 /**
- * Filters set in the search and filter sheet. They narrow what the Route,
- * 100% and Challenges screens list; they never widen anything, so the spoiler
- * rules are untouched. Session-only: a fresh visit starts unfiltered.
+ * Filters set in the search and filter sheet. They narrow the Guide's steps
+ * and the checklists; they never widen anything, so the spoiler rules are
+ * untouched. Session-only: a fresh visit starts unfiltered.
  */
 import type { VisibleNode } from '../engine/graph';
 import type { NodeKind } from '../engine/types';

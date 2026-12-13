@@ -4,7 +4,6 @@ import type { VisibleNode } from './engine/graph';
 import { overallProgress } from './data/progress';
 import { activeFilterCount, NO_FILTERS, type Filters } from './state/filters';
 import { useCompanion } from './state/useCompanion';
-import { AuditView } from './components/AuditView';
 import { BackupSheet } from './components/BackupSheet';
 import { ChallengesView } from './components/ChallengesView';
 import { CompletionView } from './components/CompletionView';
@@ -12,13 +11,11 @@ import { FilterSheet } from './components/FilterSheet';
 import { FiltersContext, type FiltersApi } from './components/filtering';
 import { FocusContext, type FocusApi, type FocusRequest } from './components/focus';
 import { GuideView } from './components/GuideView';
-import { BottomTabs, GuideNav, Header, TABS, VIEWS, type SheetId, type ViewId } from './components/Header';
+import { BottomTabs, Header, viewFromHash, type SheetId, type ViewId } from './components/Header';
 import { HuntView } from './components/HuntView';
 import { INITIAL_MAP_UI, type MapUi } from './components/mapUi';
-import { NextView } from './components/NextView';
 import { PinnedStrip, PinsContext, type PinsApi } from './components/pins';
 import { RevealContext, isTitleHidden, type RevealApi } from './components/reveal';
-import { RouteView } from './components/RouteView';
 import { GuideStepsProvider } from './components/whereToFind';
 import type { StepActions } from './components/StepRow';
 
@@ -26,24 +23,25 @@ import type { StepActions } from './components/StepRow';
 // load when the Map tab first opens (and are precached for offline use).
 const MapView = lazy(() => import('./components/MapView').then((m) => ({ default: m.MapView })));
 
-const viewFromHash = (): ViewId => {
-  const id = window.location.hash.slice(1);
-  return (VIEWS as readonly string[]).includes(id) ? (id as ViewId) : 'next';
-};
+/** The screens the Guide replaced: their addresses open the Guide, and are rewritten to its own. */
+const OLD_GUIDE_HASHES: readonly string[] = ['#next', '#route', '#audit'];
 
-const GUIDE_VIEWS = TABS[0]?.views ?? [];
+function rewriteOldAddress(): void {
+  if (OLD_GUIDE_HASHES.includes(window.location.hash)) window.history.replaceState(null, '', '#guide');
+}
 
 export function App({ store }: { store?: KeyValueStore }) {
   const companion = useCompanion(store);
   const { view, state, setDone, decide } = companion;
-  const [current, setCurrent] = useState<ViewId>(viewFromHash);
+  const [current, setCurrent] = useState<ViewId>(() => viewFromHash(window.location.hash));
   const [revealed, setRevealed] = useState<ReadonlySet<string>>(() => new Set());
   const [focus, setFocus] = useState<FocusRequest | null>(null);
   const [mapUi, setMapUi] = useState<MapUi>(INITIAL_MAP_UI);
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
   const [sheet, setSheet] = useState<SheetId | null>(null);
-  // Goes up by one each time the Guide tab is tapped (wired to the tab in the next step).
-  const [home] = useState(0);
+  // Goes up by one each time the Guide tab is tapped: the Guide goes back to the chapter the player is in.
+  const [home, setHome] = useState(0);
+  const goHome = useCallback(() => setHome((n) => n + 1), []);
 
   // Where the page was when a sheet opened, and which button opened it, so
   // closing the sheet puts both back.
@@ -52,7 +50,11 @@ export function App({ store }: { store?: KeyValueStore }) {
   const lastSheet = useRef<SheetId | null>(null);
 
   useEffect(() => {
-    const onHash = () => setCurrent(viewFromHash());
+    const onHash = () => {
+      rewriteOldAddress();
+      setCurrent(viewFromHash(window.location.hash));
+    };
+    rewriteOldAddress();
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
@@ -154,11 +156,7 @@ export function App({ store }: { store?: KeyValueStore }) {
 
               {/* Set aside, not unmounted, while a sheet is open: nothing is lost underneath. */}
               <main hidden={sheet !== null} className="mx-auto max-w-[440px] px-4 pt-4 pb-8">
-                {GUIDE_VIEWS.includes(current) && <GuideNav current={current} />}
-                {current === 'next' && <NextView companion={companion} actions={actions} />}
-                {current === 'route' && <RouteView view={view} actions={actions} />}
                 {current === 'guide' && <GuideView companion={companion} actions={actions} home={home} />}
-                {current === 'audit' && <AuditView view={view} actions={actions} />}
                 {current === 'complete' && <CompletionView companion={companion} />}
                 {current === 'hunt' && <HuntView companion={companion} />}
                 {current === 'challenges' && <ChallengesView companion={companion} />}
@@ -176,7 +174,7 @@ export function App({ store }: { store?: KeyValueStore }) {
                 offline; your progress never leaves this device unless you export it.
               </footer>
               {sheet !== null && <div className="pb-[calc(6rem+env(safe-area-inset-bottom))]" aria-hidden="true" />}
-              <BottomTabs current={current} />
+              <BottomTabs current={current} onHome={goHome} />
             </GuideStepsProvider>
           </PinsContext.Provider>
         </FiltersContext.Provider>

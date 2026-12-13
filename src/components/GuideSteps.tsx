@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import type { ResolvedGuide, ResolvedStep } from '../data/chapters';
 import type { GuideChoice, GuideReminder } from '../data/chapters/types';
+import type { ChecklistSection } from '../data/model';
 import type { VisibleNode } from '../engine/graph';
 import { missableDetail } from '../engine/recommender';
 import { KIND_LABEL, type CompanionState } from '../engine/types';
@@ -12,7 +13,7 @@ import { nodePin, PinButton } from './pins';
 import { accessibleName, kindLabel, useReveal } from './reveal';
 import { TickButton, type StepActions } from './StepRow';
 import { btn, Chip, Disclosure, Seal, slip, struck } from './ui';
-import { linkClass, MapLink, sectionCount, sectionKey, StrangersHint, useGuideStep } from './whereToFind';
+import { linkClass, MapLink, sectionKey, useGuideStep } from './whereToFind';
 
 const ownRecord = (state: CompanionState, id: string) =>
   Object.hasOwn(state.decisions, id) ? state.decisions[id] : undefined;
@@ -81,7 +82,7 @@ export function GuideStep({
             {title}
           </span>
         )}
-        {/* The view's own fields stay under a sealed title, as on the Route row; a step outside the view shows nothing. */}
+        {/* The view's own fields stay under a sealed title; a step outside the view shows nothing. */}
         {node && (
           <>
             {node.wait && node.status === 'available' && <p className="text-[15px] text-mute">Before it: {node.wait}</p>}
@@ -117,6 +118,8 @@ export function GuideStep({
   );
 }
 
+const sectionCount = (section: ChecklistSection): number => section.groups.reduce((n, g) => n + g.items.length, 0);
+
 /** "See all N in Checklists", for a step that starts a collection whose list is open. */
 function CollectionLink({ node }: { node: VisibleNode }) {
   const { jump } = useFocus();
@@ -130,6 +133,25 @@ function CollectionLink({ node }: { node: VisibleNode }) {
     >
       See all {sectionCount(list)} in Checklists
     </button>
+  );
+}
+
+/**
+ * What to say about a stranger's map marker.
+ * White "?" icons, two player sources:
+ *   https://www.reddit.com/r/RDR2/comments/omw726/can_u_see_side_missions_on_the_map/
+ *   https://steamcommunity.com/app/1174180/discussions/0/600790523214676291/
+ * medium confidence: "only once you're close" from one forum thread:
+ *   https://gtaforums.com/topic/919855-is-my-game-supposed-to-be-so-empty/
+ * Follow-ups 24-48 hours later, some only by day or by night:
+ *   https://www.powerpyx.com/red-dead-redemption-2-all-stranger-locations-map/
+ */
+function StrangersHint() {
+  return (
+    <p className="text-[15px] text-mute">
+      Strangers show as a white ? on the in-game map, often only once you’re close. No marker? Give it a day or two after
+      the last part, or try another time of day.
+    </p>
   );
 }
 

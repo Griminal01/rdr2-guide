@@ -162,9 +162,9 @@
 }
 
 /*
- * The handbill on the Next screen is set down when it changes, so ticking a
- * step shows that the next one has taken its place. The one entrance on the
- * page; reduced motion turns it off with every other animation.
+ * The handbill at the top of the Guide is set down when it changes, so
+ * ticking a step shows that the next one has taken its place. The one
+ * entrance on the page; reduced motion turns it off with every other animation.
  */
 @keyframes bill-in {
   from {

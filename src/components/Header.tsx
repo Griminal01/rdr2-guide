@@ -1,25 +1,24 @@
 import { useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react';
 import { formatPercent, type Progress } from '../data/progress';
 
-/** Every screen, by hash. The Guide tab holds four of them. */
-export const VIEWS = ['next', 'guide', 'route', 'audit', 'complete', 'hunt', 'challenges', 'map'] as const;
+/** Every screen, by hash. */
+export const VIEWS = ['guide', 'complete', 'hunt', 'challenges', 'map'] as const;
 export type ViewId = (typeof VIEWS)[number];
+
+/** The screen an address opens. Old addresses (`next`, `route`, `audit`) and anything unknown open the Guide. */
+export function viewFromHash(hash: string): ViewId {
+  const id = hash.replace(/^#/, '');
+  return (VIEWS as readonly string[]).includes(id) ? (id as ViewId) : 'guide';
+}
 
 export type TabId = 'guide' | 'complete' | 'hunt' | 'challenges' | 'map';
 
 export const TABS: readonly { id: TabId; label: string; href: ViewId; views: readonly ViewId[] }[] = [
-  { id: 'guide', label: 'Guide', href: 'next', views: ['next', 'guide', 'route', 'audit'] },
+  { id: 'guide', label: 'Guide', href: 'guide', views: ['guide'] },
   { id: 'complete', label: '100%', href: 'complete', views: ['complete'] },
   { id: 'hunt', label: 'Hunting', href: 'hunt', views: ['hunt'] },
   { id: 'challenges', label: 'Challenges', href: 'challenges', views: ['challenges'] },
   { id: 'map', label: 'Map', href: 'map', views: ['map'] },
-];
-
-const GUIDE_SECTIONS: readonly { id: ViewId; label: string }[] = [
-  { id: 'next', label: 'Next' },
-  { id: 'guide', label: 'Chapters' },
-  { id: 'route', label: 'Route' },
-  { id: 'audit', label: 'Audit' },
 ];
 
 export type SheetId = 'filter' | 'backup';
@@ -192,8 +191,10 @@ const TAB_ICON: Readonly<Record<TabId, ReactNode>> = {
 /**
  * The five tabs, fixed to the bottom edge (the nav, never the body). Padded
  * for the home bar; every tab is at least 44 × 44 px with 8 px between.
+ * Tapping the Guide tab also takes the Guide back to the chapter the player
+ * is in (`onHome`), even when it is already the current tab.
  */
-export function BottomTabs({ current }: { current: ViewId }) {
+export function BottomTabs({ current, onHome }: { current: ViewId; onHome: () => void }) {
   return (
     <nav
       aria-label="Sections"
@@ -206,6 +207,7 @@ export function BottomTabs({ current }: { current: ViewId }) {
             <li key={t.id} className="min-w-0">
               <a
                 href={`#${t.href}`}
+                onClick={t.id === 'guide' ? onHome : undefined}
                 aria-current={on ? 'page' : undefined}
                 className={`tap relative flex h-14 flex-col items-center justify-center gap-0.5 text-[13px] leading-tight font-semibold ${
                   on ? 'text-brass before:absolute before:inset-x-3 before:-top-1 before:h-[3px] before:rounded-b before:bg-brass' : 'text-mute'
@@ -229,26 +231,6 @@ export function BottomTabs({ current }: { current: ViewId }) {
           );
         })}
       </ul>
-    </nav>
-  );
-}
-
-/** Next, Chapters, Route and Audit: the four screens of the Guide tab. In the flow, not sticky. */
-export function GuideNav({ current }: { current: ViewId }) {
-  return (
-    <nav aria-label="Guide sections" className="mb-5 grid grid-cols-4 gap-2 border-b border-line">
-      {GUIDE_SECTIONS.map((s) => (
-        <a
-          key={s.id}
-          href={`#${s.id}`}
-          aria-current={current === s.id ? 'page' : undefined}
-          className={`tap -mb-px flex items-center justify-center border-b-[3px] text-[17px] font-semibold ${
-            current === s.id ? 'border-brass text-ink' : 'border-transparent text-mute'
-          }`}
-        >
-          {s.label}
-        </a>
-      ))}
     </nav>
   );
 }

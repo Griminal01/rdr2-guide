@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
-import type { ViewId } from './components/Header';
+import { VIEWS, type ViewId } from './components/Header';
 import { GRAPH } from './data';
 import { createView, type VisibleNode } from './engine/graph';
 import { recommend } from './engine/recommender';
@@ -26,7 +26,7 @@ vi.mock('./data/chapters/ep1', async (original) => (imported.push('e1'), origina
 vi.mock('./data/chapters/ep2', async (original) => (imported.push('e2'), original()));
 vi.mock('./data/memorials', async (original) => (imported.push('memorials'), original()));
 
-const ALL_VIEWS = ['next', 'route', 'guide', 'map', 'audit', 'hunt', 'complete', 'challenges'] as const satisfies readonly ViewId[];
+const ALL_VIEWS = VIEWS;
 
 class MemoryStore implements KeyValueStore {
   readonly data = new Map<string, string>();
@@ -53,6 +53,31 @@ const firstMainOf = (chapter: string): string =>
 const MID_C3_GATED = stateThrough('c3.a-short-walk-in-a-pretty-town');
 /** Two reached chapters whose guides are both still gated. */
 const MID_C4_GATED = stateThrough(firstMainOf('c4'));
+const EARLY_C2 = stateThrough('c2.who-is-not-without-sin');
+const MID_C2 = stateThrough('c2.the-spines-of-america');
+
+/** The Guide tab is the current one, and a jump has focused and lit up the row (or handbill) holding `text`. */
+async function landedOn(text: string, tag: 'LI' | 'SECTION' | 'either' = 'LI'): Promise<HTMLElement> {
+  await waitFor(() => expect(screen.getByRole('link', { name: 'Guide' })).toHaveAttribute('aria-current', 'page'));
+  await waitFor(() => expect(tag === 'either' ? ['LI', 'SECTION'] : [tag]).toContain(document.activeElement?.tagName));
+  const target = document.activeElement as HTMLElement;
+  expect(target.textContent).toContain(text);
+  expect(target).toHaveClass('flash');
+  return target;
+}
+
+/** Types into the search sheet and picks the result labelled exactly `label`. */
+async function searchAndPick(label: string) {
+  const user = userEvent.setup();
+  await user.click(screen.getByRole('button', { name: 'Search and filter' }));
+  await user.type(screen.getByRole('searchbox'), label);
+  const sheet = screen.getByRole('region', { name: 'Search and filter' });
+  const hit = within(sheet)
+    .getAllByRole('button')
+    .find((b) => b.querySelector('.font-semibold')?.textContent === label);
+  expect(hit, `a search result for ${label}`).toBeDefined();
+  await user.click(hit as HTMLElement);
+}
 
 async function go(view: ViewId) {
   await act(async () => {
@@ -102,8 +127,8 @@ describe('Spoiler Firewall in the DOM', () => {
   it.each(ALL_VIEWS)('renders nothing locked on the %s view, even with everything expanded', async (name) => {
     render(<App store={seeded(state)} />);
     await go(name);
-    // Where-to-find folds come from the lazily loaded guide: sweep them too.
-    if (name === 'next' || name === 'route') await screen.findAllByRole('button', { name: 'Where to find it' });
+    // How to do it comes from the lazily loaded guide: sweep it too.
+    if (name === 'guide') await screen.findAllByRole('button', { name: 'How to do it' });
     await expandAll();
     const text = domText();
 
@@ -150,6 +175,37 @@ describe('Spoiler Firewall in the DOM', () => {
     await user.click(screen.getAllByRole('button', { name: 'Tap to show mission name' })[0] as HTMLElement);
     expect(domText()).toContain(next);
   });
+
+  // Review Focus 2: the row is built from the view, so a locked guide is no obstacle (and stays unloaded).
+  it.each(['pinned goal', 'search result'] as const)(
+    'lands a %s on its row even when that chapter’s guide is locked',
+    async (how) => {
+      const user = userEvent.setup();
+      const view = createView(GRAPH, MID_C3_GATED);
+      const top = recommend(view, { limit: 1 })[0]?.node.id;
+      // A finished step of the chapter (all but its next story mission is done here), so behind the finished fold too.
+      const target = view.nodes.find(
+        (n) => n.chapter === 'c3' && n.kind !== 'grave' && !n.isNextMain && n.id !== top,
+      ) as VisibleNode;
+      expect(target).toBeDefined();
+      const store = seeded(MID_C3_GATED);
+      if (how === 'pinned goal') store.setItem('rdr2_companion_ui', JSON.stringify({ pins: [`node:${target.id}`] }));
+      render(<App store={store} />);
+      await go('complete');
+      if (how === 'pinned goal') {
+        await user.click(screen.getByRole('button', { name: /^Pinned goals/ }));
+        const goal = within(screen.getByRole('banner'))
+          .getAllByRole('button')
+          .find((b) => b.textContent?.includes(target.title) && !b.getAttribute('aria-label'));
+        await user.click(goal as HTMLElement);
+      } else {
+        await searchAndPick(target.title);
+      }
+      await landedOn(target.title);
+      expect(window.location.hash).toBe('#guide');
+      expect(imported).toEqual([]);
+    },
+  );
 
   it('only searches what has been reached', async () => {
     const user = userEvent.setup();
@@ -254,6 +310,10 @@ describe('the Chapter II guide, open by default', () => {
     await user.click(within(row).getByRole('button', { name: 'How to do it' }));
     await user.click(within(row).getByRole('button', { name: 'See all 30 in Checklists' }));
     await waitFor(() => expect(window.location.hash).toBe('#complete'));
+    // Straight to the full list, open.
+    const bones = screen.getByRole('heading', { name: 'Dinosaur Bones' }).closest('div') as HTMLElement;
+    await waitFor(() => expect(document.activeElement).toBe(bones));
+    expect(screen.getAllByRole('button', { name: 'Hide the list' }).length).toBeGreaterThan(0);
   });
 
   it('explains the strangers’ map marker inside How to do it', async () => {
@@ -356,10 +416,17 @@ describe('spoiler gates', () => {
   });
 });
 
+describe('old addresses', () => {
+  it.each(['next', 'route', 'audit'])('#%s opens the Guide', async (old) => {
+    window.location.hash = `#${old}`;
+    render(<App store={seeded(MID_C2)} />);
+    expect(await screen.findByRole('heading', { name: 'Then' })).toBeInTheDocument();
+    expect(window.location.hash).toBe('#guide');
+  });
+});
+
 describe('the Guide screen', () => {
   // Runs after the gate tests above, which count the first import of each guide module.
-  const EARLY_C2 = stateThrough('c2.who-is-not-without-sin');
-  const MID_C2 = stateThrough('c2.the-spines-of-america');
   const STORY_ONLY: CompanionState = {
     ...createEmptyState(1),
     completed: Object.fromEntries(GRAPH.mainline.map((id) => [id, 1])),
@@ -649,6 +716,81 @@ describe('the Guide screen', () => {
   });
 });
 
+describe('jumps into the Guide', () => {
+  const then = () => screen.getByRole('region', { name: 'Then' });
+  const finishedFold = () => within(then()).queryByRole('button', { name: /^Show \d+ finished steps$/ });
+
+  it('lands a search result that is behind the finished fold on its row', async () => {
+    const title = 'Smoking and Other Hobbies';
+    render(<App store={seeded(MID_C2)} />);
+    await go('guide');
+    expect(finishedFold()).not.toBeNull();
+    expect(within(then()).queryByText(title)).toBeNull();
+    await searchAndPick(title);
+    const row = await landedOn(title);
+    expect(finishedFold()).toBeNull();
+    expect(within(row).getByRole('button', { name: 'How to do it' })).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it.each([
+    // Its step before it is not reached yet, so only Look ahead lists it. (A route step outside the
+    // view has no map pin, and no search result or pinned goal either: an errand is what can be there.)
+    ['an errand you have not reached', 'Hunt perfect pelts for Pearson’s satchels', 'Look ahead'],
+    ['a gang activity', 'Bison hunt in the Heartlands', /^With the gang \(/],
+  ] as const)('lands the map’s “Open in the guide” on %s, opening what is in the way', async (_, title, fold) => {
+    const user = userEvent.setup();
+    render(<App store={seeded(MID_C2)} />);
+    await go('map');
+    await user.click(screen.getByRole('button', { name: /^List every pin shown/ }));
+    const pin = screen.getAllByText(title, { selector: '.font-semibold' })[0]?.closest('li') as HTMLElement;
+    await user.click(within(pin).getByRole('button', { name: 'Open in the guide' }));
+    const row = await landedOn(title);
+    expect(window.location.hash).toBe('#guide');
+    expect(screen.getByRole('button', { name: fold })).toHaveAttribute('aria-expanded', 'true');
+    expect(within(row).getByRole('button', { name: 'Details' })).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('lands a jump to the step on the handbill on the handbill', async () => {
+    const user = userEvent.setup();
+    const top = recommend(createView(GRAPH, MID_C2), { limit: 1 })[0]?.node as VisibleNode;
+    // The next story mission here: the goal and the bill both go by its kind until tapped.
+    const name = top.isNextMain ? `Story mission ${GRAPH.mainNumber.get(top.id)}` : top.title;
+    const store = seeded(MID_C2);
+    store.setItem('rdr2_companion_ui', JSON.stringify({ pins: [`node:${top.id}`], pinsOpen: true }));
+    render(<App store={store} />);
+    await go('complete');
+    const goal = within(screen.getByRole('banner'))
+      .getAllByRole('button')
+      .find((b) => b.textContent?.includes(name) && !b.getAttribute('aria-label'));
+    await user.click(goal as HTMLElement);
+    const bill = await landedOn(name, 'SECTION');
+    expect(within(bill).getByRole('button', { name: `Mark done: ${name}` })).toBeInTheDocument();
+  });
+
+  it('takes a jump to a step in another chapter to that chapter’s page, where it is a row', async () => {
+    const title = GRAPH.nodes.get('c1.outlaws-from-the-west')?.title as string;
+    render(<App store={seeded(MID_C2)} />);
+    await go('guide');
+    await searchAndPick(title);
+    await landedOn(title);
+    expect(screen.getByRole('heading', { name: 'Chapter I' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Back to where you are' })).toBeInTheDocument();
+  });
+
+  it('comes back to the current chapter when the Guide tab is tapped', async () => {
+    const user = userEvent.setup();
+    render(<App store={seeded(MID_C2)} />);
+    await go('guide');
+    await user.click(screen.getByRole('button', { name: 'Other chapters' }));
+    await user.click(screen.getByRole('button', { name: 'Chapter I' }));
+    expect(screen.getByRole('heading', { name: 'Chapter I' })).toBeInTheDocument();
+    await user.click(screen.getByRole('link', { name: 'Guide' }));
+    expect(screen.getByRole('heading', { name: 'Chapter II' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Then' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Back to where you are' })).toBeNull();
+  });
+});
+
 describe('map drawers', () => {
   const state = stateThrough('c2.good-honest-snake-oil');
 
@@ -737,8 +879,8 @@ describe('progress', () => {
     expect(screen.getByText(/Imported a version 1 backup: 7 new steps/)).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Close' }));
-    const here = screen.getByText('You are here').closest('section') as HTMLElement;
-    expect(within(here).getByText('Chapter II')).toBeInTheDocument();
+    expect(screen.getByText('You are here')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Chapter II' })).toBeInTheDocument();
   });
 
   it('upgrades a legacy value found in storage on first load', () => {
@@ -820,15 +962,15 @@ describe('sheets', () => {
     expect(document.documentElement.style.overflow).toBe('');
   });
 
-  it('filters the route from the sheet and says so on the screen', async () => {
+  it('filters the Guide’s steps from the sheet and says so on the screen', async () => {
     const user = userEvent.setup();
-    const state = stateThrough('c2.the-spines-of-america');
-    render(<App store={seeded(state)} />);
-    await go('route');
-    const ticked = () => screen.queryAllByRole('button', { name: /^Mark not done: / }).length;
+    render(<App store={seeded(MID_C2)} />);
+    await go('guide');
+    const then = () => screen.getByRole('region', { name: 'Then' });
+    const ticked = () => within(then()).queryAllByRole('button', { name: /^Mark not done: / }).length;
     // The finished steps at the top of the chapter start folded away.
     expect(ticked()).toBe(0);
-    await user.click(screen.getByRole('button', { name: /^Show \d+ finished steps$/ }));
+    await user.click(within(then()).getByRole('button', { name: /^Show \d+ finished steps$/ }));
     expect(ticked()).toBeGreaterThan(0);
 
     await user.click(screen.getByRole('button', { name: 'Search and filter' }));
@@ -843,17 +985,16 @@ describe('sheets', () => {
 
   it('jumps from a search result to the step and makes it glow', async () => {
     const user = userEvent.setup();
-    render(<App store={seeded(stateThrough('c2.the-spines-of-america'))} />);
+    render(<App store={seeded(MID_C2)} />);
+    await go('complete');
     await user.click(screen.getByRole('button', { name: 'Search and filter' }));
     await user.type(screen.getByRole('searchbox'), 'valentine');
     const sheet = screen.getByRole('region', { name: 'Search and filter' });
     const first = within(within(sheet).getAllByRole('list')[0] as HTMLElement).getAllByRole('button')[0] as HTMLElement;
     const label = first.querySelector('.font-semibold')?.textContent ?? '';
     await user.click(first);
-    await waitFor(() => expect(screen.getByRole('link', { name: 'Route' })).toHaveAttribute('aria-current', 'page'));
-    await waitFor(() => expect(document.activeElement?.tagName).toBe('LI'));
-    expect(document.activeElement?.textContent).toContain(label);
-    expect(document.activeElement).toHaveClass('flash');
+    // A row in the Guide, or the handbill when the step is the one to do now.
+    await landedOn(label, 'either');
   });
 });
 
@@ -899,11 +1040,12 @@ describe('catching up', () => {
 describe('pinned goals', () => {
   it('pins up to three goals, keeps them across visits, and jumps to them', async () => {
     const user = userEvent.setup();
-    const store = seeded(stateThrough('c2.the-spines-of-america'));
+    // Three open side steps listed under "Then" here.
+    const store = seeded(stateThrough('c2.good-honest-snake-oil'));
     const { unmount } = render(<App store={store} />);
-    await go('complete');
-    await user.click(screen.getAllByRole('button', { name: 'Show the list' })[0] as HTMLElement);
-    const pins = screen.getAllByRole('button', { name: /^Pin goal: / });
+    await go('guide');
+    const then = screen.getByRole('region', { name: 'Then' });
+    const pins = within(then).getAllByRole('button', { name: /^Pin goal: / });
     for (const b of pins.slice(0, 3)) await user.click(b);
     expect(screen.getAllByRole('button', { name: /^Pin goal: .*\(all 3 pins in use\)$/ })[0]).toBeDisabled();
     const strip = screen.getByRole('button', { name: /^Pinned goals/ });
@@ -919,10 +1061,7 @@ describe('pinned goals', () => {
       .getAllByRole('button')
       .find((b) => b.textContent?.includes(name) && !b.getAttribute('aria-label')) as HTMLElement;
     await user.click(target);
-    await waitFor(() => expect(screen.getByRole('link', { name: '100%' })).toHaveAttribute('aria-current', 'page'));
-    await waitFor(() => expect(document.activeElement?.tagName).toBe('LI'));
-    expect(document.activeElement?.textContent).toContain(name);
-    expect(document.activeElement).toHaveClass('flash');
+    await landedOn(name);
   });
 
   it('shows a pinned next story mission by its kind only until tapped', async () => {
@@ -968,44 +1107,32 @@ describe('challenges tab', () => {
 describe('where to find a step', () => {
   it('says where a step starts, jumps to its pin, and waits for a hidden mission to be shown', async () => {
     const user = userEvent.setup();
-    render(<App store={seeded(stateThrough('c2.who-is-not-without-sin'))} />);
+    render(<App store={seeded(EARLY_C2)} />);
+    await go('guide');
     const bill = (await screen.findByRole('heading', { name: 'Next in the story' })).closest('section') as HTMLElement;
 
     // The next story mission is hidden, and so is where it starts.
-    const fold = await screen.findByRole('button', { name: 'Where to find it' });
     expect(within(bill).queryByText('Where to find it')).toBeNull();
+    expect(within(bill).queryByRole('button', { name: 'Show on map' })).toBeNull();
     expect(domText()).not.toContain('wake Uncle by the wagons');
 
-    // A free-time step in the list unfolds to its start and a jump to the map.
-    await user.click(fold);
-    expect(screen.getByText('Phineas T. Ramsbottom, standing near Flatneck Station.')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Show on map' }));
+    // A free-time step in the list opens to its start and a jump to the map.
+    const row = screen.getAllByText('Smoking and Other Hobbies').map((el) => el.closest('li')).find(Boolean) as HTMLElement;
+    await user.click(within(row).getByRole('button', { name: 'How to do it' }));
+    expect(within(row).getByText('Phineas T. Ramsbottom, standing near Flatneck Station.')).toBeInTheDocument();
+    await user.click(within(row).getByRole('button', { name: 'Show on map' }));
     await waitFor(() => expect(window.location.hash).toBe('#map'));
     // The map opens with that step's pin picked out.
     expect(await screen.findByRole('heading', { name: 'Smoking and Other Hobbies' })).toBeInTheDocument();
 
     // Once the player shows the mission, the handbill says where it starts.
-    await go('next');
+    await go('guide');
     await user.click(screen.getAllByRole('button', { name: 'Tap to show mission name' })[0] as HTMLElement);
     const shown = (await screen.findByRole('heading', { name: 'Next in the story' })).closest('section') as HTMLElement;
     expect(within(shown).getByText('Where to find it')).toBeInTheDocument();
     expect(within(shown).getByText('At camp in the morning: wake Uncle by the wagons.')).toBeInTheDocument();
+    expect(within(shown).getByRole('button', { name: 'Show on map' })).toBeInTheDocument();
     expect(within(shown).getByRole('button', { name: 'How to do it' })).toBeInTheDocument();
-  });
-
-  it('takes a collection step straight to its full list on the 100% tab', async () => {
-    const user = userEvent.setup();
-    const state = stateThrough('c2.the-first-shall-be-last');
-    render(<App store={seeded(state)} />);
-    await go('route');
-    const row = (await screen.findAllByText('A Test of Faith')).map((el) => el.closest('li')).find(Boolean) as HTMLElement;
-    expect(within(row).getByText('Start now, finish later')).toBeInTheDocument();
-    await user.click(within(row).getByRole('button', { name: 'Where to find it' }));
-    await user.click(within(row).getByRole('button', { name: 'See all 30 on the 100% tab' }));
-    await waitFor(() => expect(window.location.hash).toBe('#complete'));
-    const bones = screen.getByRole('heading', { name: 'Dinosaur Bones' }).closest('div') as HTMLElement;
-    await waitFor(() => expect(document.activeElement).toBe(bones));
-    expect(screen.getAllByRole('button', { name: 'Hide the list' }).length).toBeGreaterThan(0);
   });
 });
 

@@ -48,7 +48,7 @@ export function CatchUp({ companion, headingLevel = 3 }: { companion: Companion;
           </p>
           {!done.sideSteps && (
             <p className="mt-1 text-mute">
-              Side steps you did earlier are still unticked: tick them on the Route screen, or leave them for later.
+              Side steps you did earlier are still unticked: tick them in the Guide, or leave them for later.
             </p>
           )}
           <button

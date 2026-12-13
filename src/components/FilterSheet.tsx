@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { isChapterOpen } from '../data/chapters';
 import { SECTIONS } from '../data/completion';
-import type { ChecklistItem, ChecklistSection } from '../data/model';
+import type { ChecklistItem, ChecklistSection, StoryChapter } from '../data/model';
 import { normalise, searchView } from '../engine/search';
 import { KIND_LABEL, NODE_KINDS, type NodeKind } from '../engine/types';
 import { activeFilterCount, NO_FILTERS } from '../state/filters';
@@ -38,7 +38,7 @@ const ITEMS: readonly { item: ChecklistItem; section: ChecklistSection; text: st
  * Search and filters in one sheet. Search covers the spoiler-safe view (via
  * `searchView`, which never sees the graph) and checklist entries whose part
  * of the guide is open; hidden names are never matched or shown. Filters
- * narrow the Route, 100% and Challenges lists.
+ * narrow the Guide's steps and the checklists.
  */
 export function FilterSheet({
   companion,
@@ -64,7 +64,7 @@ export function FilterSheet({
         key: `node:${n.id}`,
         kind: kindLabel(n),
         label: accessibleName(n, isHidden(n)),
-        request: { view: 'route', key: nodePin(n.id) },
+        request: { view: 'guide', chapter: n.chapter as StoryChapter, key: nodePin(n.id) },
       }),
     );
     const tokens = q.split(' ');
@@ -140,7 +140,7 @@ export function FilterSheet({
       <fieldset className="mt-5 border-t border-line pt-4">
         <legend className="sr-only">Filters</legend>
         <h3 className="text-[22px] leading-tight font-semibold">Filters</h3>
-        <p className="mb-3 text-sm text-mute">Narrow the Route, 100% and Challenges lists.</p>
+        <p className="mb-3 text-sm text-mute">Narrow the Guide’s steps and the checklists.</p>
         <div className="flex flex-wrap gap-2">
           <button
             type="button"

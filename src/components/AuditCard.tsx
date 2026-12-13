@@ -73,7 +73,7 @@ export function AuditCard({
       )}
       {audit.missed.length > 0 && (
         <p className="mt-3 text-sm text-mute">
-          Missed in this chapter: {audit.missed.length}. They stay listed on the route.
+          Missed in this chapter: {audit.missed.length}. They stay listed in the Guide.
         </p>
       )}
     </Card>

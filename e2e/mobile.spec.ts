@@ -11,7 +11,7 @@ import { V3_BACKUP } from '../src/engine/__fixtures__/legacy-backups';
  */
 
 const STORAGE_KEY = 'rdr2_companion_state';
-const VIEWS = ['next', 'guide', 'route', 'audit', 'complete', 'hunt', 'challenges', 'map'] as const;
+const VIEWS = ['guide', 'complete', 'hunt', 'challenges', 'map'] as const;
 
 /** Everything up to and including the given story mission done. */
 function through(mainId: string): string {
@@ -20,7 +20,7 @@ function through(mainId: string): string {
   return JSON.stringify({ ...createEmptyState(1765540000000), completed });
 }
 const midChapterTwo = (): string => through('c2.the-spines-of-america');
-/** Far enough in that every tab, the Audit included, is taller than the screen. */
+/** Far enough in that every tab is taller than the screen (the Guide on a reached chapter whose guide is gated). */
 const midChapterThree = (): string => through('c3.a-short-walk-in-a-pretty-town');
 
 async function seed(page: Page, value: string | null): Promise<void> {
@@ -160,6 +160,17 @@ test.describe('every tab at 412 × 915', () => {
   });
 });
 
+test.describe('old addresses', () => {
+  for (const old of ['next', 'route', 'audit']) {
+    test(`the old address #${old} opens the Guide`, async ({ page }) => {
+      await seed(page, midChapterTwo());
+      await page.goto(`./#${old}`);
+      await expect(page.getByRole('heading', { name: 'Then' })).toBeVisible();
+      await expect(page).toHaveURL(/#guide$/);
+    });
+  }
+});
+
 test.describe('the edges of the supported range', () => {
   for (const width of [390, 440]) {
     test(`no sideways scroll on any screen at ${width} px`, async ({ page }) => {
@@ -180,7 +191,7 @@ test.describe('sheets never trap the page', () => {
     for (const how of ['Close button', 'Escape key'] as const) {
       test(`${sheet}, closed with the ${how}`, async ({ page }) => {
         await seed(page, midChapterTwo());
-        await open(page, 'route');
+        await open(page, 'guide');
         // Unfold the finished steps so the page is long enough to scroll.
         await tap(page, page.getByRole('button', { name: /^Show \d+ finished steps$/ }));
         await swipeUp(page, 700);
@@ -211,7 +222,7 @@ test.describe('sheets never trap the page', () => {
 
   test('the page scrolls on every tab after a sheet has been opened and closed', async ({ page }) => {
     await seed(page, midChapterTwo());
-    await open(page, 'next');
+    await open(page, 'guide');
     await tap(page, page.getByRole('button', { name: 'Backup and restore' }));
     await tap(page, page.getByRole('region', { name: 'Backup and restore' }).getByRole('button', { name: 'Close' }));
     await tap(page, page.getByRole('button', { name: 'Search and filter' }));
@@ -232,7 +243,7 @@ test.describe('sheets never trap the page', () => {
 test.describe('restoring a v3 backup', () => {
   test('shows the difference first, then merges it intact and keeps it across a reload', async ({ page }) => {
     await seed(page, null);
-    await open(page, 'next');
+    await open(page, 'guide');
     await tap(page, page.getByRole('button', { name: 'Backup and restore' }));
     const sheet = page.getByRole('region', { name: 'Backup and restore' });
     await sheet.getByRole('textbox').fill(JSON.stringify(V3_BACKUP));
@@ -274,7 +285,7 @@ test.describe('offline', () => {
 
   test('the installed app opens and loads a guide chapter with the network off', async ({ page, context }) => {
     await seed(page, midChapterTwo());
-    await open(page, 'next');
+    await open(page, 'guide');
     await page.evaluate(async () => {
       const reg = await navigator.serviceWorker.ready;
       if (!navigator.serviceWorker.controller) {
@@ -283,10 +294,11 @@ test.describe('offline', () => {
       return reg.active?.state;
     });
     await context.setOffline(true);
+    // Reopen the Guide (./#guide) from the service worker alone.
     await page.reload();
     await expect(page.getByRole('heading', { name: 'RDR2 Guide' })).toBeVisible();
-    await page.getByRole('navigation', { name: 'Guide sections' }).getByRole('link', { name: 'Chapters' }).click();
-    await expect(page.getByRole('heading', { name: 'Chapter II', exact: true }).first()).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Then' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'How to do it' }).first()).toBeVisible();
     await expect(page.getByText('Loading the guide…')).toHaveCount(0);
   });
 });

@@ -1,7 +1,7 @@
 import { createContext, useContext } from 'react';
 import { isChapterOpen } from '../data/chapters';
 import { SECTIONS } from '../data/completion';
-import type { ChecklistItem, ChecklistSection } from '../data/model';
+import type { ChecklistItem, ChecklistSection, StoryChapter } from '../data/model';
 import type { SpoilerSafeView, VisibleNode } from '../engine/graph';
 import type { CompanionState } from '../engine/types';
 import { MAX_PINS, type PinKey } from '../state/uiPrefs';
@@ -63,7 +63,7 @@ function resolvePins(
         kind: kindLabel(node),
         label: accessibleName(node, isHidden(node)),
         done: node.status === 'done',
-        request: { view: 'route', key },
+        request: { view: 'guide', chapter: node.chapter as StoryChapter, key },
       });
     } else {
       const entry = CHECK_INDEX.get(id);
@@ -127,7 +127,8 @@ export const checkPin = (id: string): PinKey => `check:${id}`;
 
 /**
  * The collapsible strip in the sticky header. Tapping a goal jumps to it on
- * its own tab, scrolls it into view and makes it glow.
+ * its own tab (a step: its row in the Guide), scrolls it into view and makes
+ * it glow.
  */
 export function PinnedStrip({
   view,

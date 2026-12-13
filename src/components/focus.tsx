@@ -1,14 +1,14 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import type { GuideChapterId } from '../data/chapters';
+import type { StoryChapter } from '../data/model';
 
 /**
  * Jumping between views ("Show on map", "Go to entry") without putting any
  * ids in the DOM: the request lives in React state, and the target element
- * finds itself by comparing keys in memory.
+ * finds itself by comparing keys in memory. A step is always jumped to in the
+ * Guide, on its chapter's page.
  */
 export type FocusRequest =
-  | { readonly view: 'guide'; readonly chapter: GuideChapterId; readonly key: string }
-  | { readonly view: 'route'; readonly key: string }
+  | { readonly view: 'guide'; readonly chapter: StoryChapter; readonly key: string }
   | { readonly view: 'complete'; readonly section: string; readonly key: string }
   | { readonly view: 'challenges'; readonly key: string }
   | { readonly view: 'hunt'; readonly key: string }

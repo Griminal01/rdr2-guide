@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import type { RecommendationReason } from '../engine/recommender';
 
 /**
  * Shared class strings. Every interactive element includes `tap` (44 × 44 px).
@@ -43,21 +42,7 @@ export function SectionTitle({ children }: { children: ReactNode }) {
   return <h2 className="mb-3 text-[26px] leading-tight font-semibold tracking-[-0.01em] text-ink">{children}</h2>;
 }
 
-/** Why something is recommended, as a small printed stamp. */
-const REASON: Record<RecommendationReason, { label: string; className: string }> = {
-  missable: { label: 'Missable', className: 'border-crimson bg-crimson text-ink' },
-  'high-value': { label: 'High value', className: 'border-brass text-brass' },
-  decision: { label: 'Your choice', className: 'border-sky text-sky' },
-  story: { label: 'Story', className: 'border-ink/70 text-ink' },
-  side: { label: 'Free time', className: 'border-edge text-mute' },
-};
-
 const stamp = 'inline-flex items-center rounded-[3px] border px-1.5 text-[13px] leading-5 font-semibold not-italic';
-
-export function ReasonChip({ reason }: { reason: RecommendationReason }) {
-  const r = REASON[reason];
-  return <span className={`${stamp} ${r.className}`}>{r.label}</span>;
-}
 
 /** The tick in a ledger box, drawn rather than set. */
 export function TickMark() {

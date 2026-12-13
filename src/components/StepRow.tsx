@@ -2,10 +2,8 @@ import type { VisibleNode } from '../engine/graph';
 import { missableDetail } from '../engine/recommender';
 import { accessibleName, kindLabel, NodeTitle, useReveal } from './reveal';
 import { DecisionPicker } from './DecisionPicker';
-import { useFocusTarget } from './focus';
 import { nodePin, PinButton } from './pins';
 import { Chip, struck, tickBox, TickMark } from './ui';
-import { WhereToFindFold } from './whereToFind';
 
 export interface StepActions {
   readonly setDone: (id: string, done: boolean) => void;
@@ -29,22 +27,16 @@ export function TickButton({ node, actions }: { node: VisibleNode; actions: Step
 }
 
 /**
- * One step of the route. `jumpable` makes the row a target for jumps from the
- * pinned strip and search (only the Route screen sets it, so one step never
- * has two targets).
+ * A plain step row, for the missables check. It is never a jump target: a
+ * step is jumped to on its own row in the Guide, so it never has two.
  */
-export function StepRow({ node, actions, jumpable = false }: { node: VisibleNode; actions: StepActions; jumpable?: boolean }) {
+export function StepRow({ node, actions }: { node: VisibleNode; actions: StepActions }) {
   const done = node.status === 'done';
   const missed = node.status === 'missed';
   const missable = missableDetail(node);
   const { isHidden } = useReveal();
-  const ref = useFocusTarget<HTMLLIElement>('route', nodePin(node.id), jumpable);
   return (
-    <li
-      ref={jumpable ? ref : undefined}
-      tabIndex={jumpable ? -1 : undefined}
-      className="flex gap-3 border-b border-line/70 px-1 py-3 last:border-b-0"
-    >
+    <li className="flex gap-3 border-b border-line/70 px-1 py-3 last:border-b-0">
       <TickButton node={node} actions={actions} />
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[15px] text-mute italic">
@@ -69,7 +61,6 @@ export function StepRow({ node, actions, jumpable = false }: { node: VisibleNode
             {r.text}
           </p>
         ))}
-        <WhereToFindFold node={node} />
         {node.decision && <DecisionPicker decision={node.decision} decide={actions.decide} />}
       </div>
       <PinButton pinKey={nodePin(node.id)} label={accessibleName(node, isHidden(node))} />
