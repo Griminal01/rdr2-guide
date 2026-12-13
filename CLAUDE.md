@@ -47,9 +47,12 @@ them in that order and deploys only if every one is green.
 - Respect the notch and home bar: use `env(safe-area-inset-*)` padding on
   anything pinned to an edge.
 - Layout: a sticky, frosted header (title, search and backup buttons, the
-  overall progress bar, the pinned goals strip) and five bottom tabs (Guide,
-  100%, Hunting, Challenges, Map) fixed to the bottom edge. The Guide tab holds
-  four screens (Next, Chapters, Route, Audit) behind an in-flow sub-nav.
+  overall progress bar, and the pinned goals strip, shown only when something
+  is pinned) and three bottom tabs (Guide, Checklists, Map) fixed to the
+  bottom edge. No tab has a sub-nav. The Guide is one page per chapter: it
+  opens on the chapter the player is in, and other chapters are a tap away
+  under "Other chapters". Checklists opens on an index of three lists (100%
+  checklists, Hunting and crafting, Challenges), each with a link back.
 - `e2e/mobile.spec.ts` checks every screen at 412 × 915 (and 390 and 440) in
   a real browser: no sideways scroll, a touch swipe scrolls the page, sheets
   never trap it, and an old backup restores intact.
@@ -145,7 +148,8 @@ Spoiler gates (the reference guides, a second, consent-based layer):
   per part, each loaded with a dynamic `import()` by `loadGuide()` in
   `src/data/chapters/index.ts` and nowhere else. Chapter II is open by
   default; every later part opens only when the player confirms at its gate,
-  strictly in order, and only the most recent can be locked again.
+  strictly in order (one tap may open a reached chapter's gate together with
+  the reached ones before it), and only the most recent can be locked again.
 - `loadGuide()` refuses a closed gate, so a gated guide's text is never even
   parsed before the player opens it. The memorial sites list
   (`src/data/memorials.ts`) loads the same way, behind the epilogue gate.
@@ -168,9 +172,13 @@ Spoiler gates (the reference guides, a second, consent-based layer):
 - `src/data/chapters/index.ts` and `src/data/mapPins.ts` read the route to
   name steps; they are the only bridges, and they hand components resolved
   guides and filtered pins, never the graph.
-- "Where to find it" on the Next and Route screens (`whereToFind.tsx`) reads
-  only open guides, and only for a step that is in the view with its title
-  showing; a hidden step gets nothing, not even an empty fold.
+- "How to do it" on the Guide's handbill and step rows (`GuideSteps.tsx`,
+  `Handbill.tsx`; where the step starts comes first, shown open on the
+  handbill) reads only open guides, and only for a step that is in the view
+  with its title showing; a hidden step gets nothing, not even an empty fold.
+  "Nearby, for 100%" on the handbill (`Nearby.tsx`, `src/data/nearby.ts`)
+  follows the same rule, and lists only entries whose list and chapter are
+  open (`isChapterOpen`).
 
 Writing data (`src/data/annotations.ts`):
 
@@ -268,8 +276,8 @@ Writing guides and reference data (`src/data/chapters/`, `hunting.ts`,
 A ledger read by lamplight: dark baize green, cream ink, brass.
 
 - Two typefaces, both bundled. Ultra (`font-display`) is the wood-type face,
-  kept for the wordmark, chapter titles and the headline on the Next
-  screen's handbill. Newsreader (`font-sans`) sets everything else, section
+  kept for the wordmark, chapter titles and the headline on the Guide's
+  handbill. Newsreader (`font-sans`) sets everything else, section
   titles included.
 - Colour carries meaning, so don't spend it on decoration: brass is what to
   act on next, crimson is what will be lost, sky is the player's own choice,
@@ -290,7 +298,7 @@ A ledger read by lamplight: dark baize green, cream ink, brass.
   on the map never sit on a pin or a control.
 - A label that follows a chapter title must not begin with I or V: the DOM
   sweep reads the text run together, and "Chapter II" + "In…" spells a later
-  chapter.
+  chapter. So a chapter's stamp reads "Under way", never "In progress".
 
 ## Deployment
 

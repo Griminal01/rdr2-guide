@@ -41,7 +41,7 @@ const allItems = (section: ChecklistSection): number => section.groups.reduce((s
 export const doneCount = (items: readonly ChecklistItem[], state: CompanionState): number =>
   items.filter((i) => Object.hasOwn(state.checks, i.id)).length;
 
-/** Challenges have a tab of their own; the 100% tab keeps every other list. */
+/** Challenges have a screen of their own; the 100% checklists keep every other list. */
 const CHECKLISTS = SECTIONS.filter((s) => s.id !== 'challenges');
 
 /**

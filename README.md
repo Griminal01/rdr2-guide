@@ -3,23 +3,34 @@
 An offline-first, mobile-first walkthrough for Red Dead Redemption 2 that knows
 where you are in the story and shows only what you have reached.
 
-<img src="docs/screenshot-next.png" alt="The Guide tab at 390 px on its dark green ledger: the wood-type title, the overall progress bar and a pinned goal under the header, the Next, Chapters, Route and Audit index tabs, a framed handbill headed Next in the story with the mission name hidden behind a sealed slip until tapped and a Mark done button, the steps that come after it ruled off below, and the five tabs along the bottom." width="320">
+<img src="docs/screenshot-guide.png" alt="The Guide at 390 px on its dark green ledger, partway through Chapter II: the wood-type title, search and backup buttons and the overall progress bar in the header; the chapter's title in wood type with You are here, camped at Horseshoe Overlook, and its counts of steps done and extras ticked; a closed About this chapter fold; a framed handbill for story mission 15 headed Next in the story, with the mission name hidden behind a sealed slip until tapped, a pin button and a Mark done button; below it Then, with the chapter's finished steps folded away and a Stop and do this errand to buy the Varmint Rifle in Valentine; and the Guide, Checklists and Map tabs along the bottom." width="320">
 
 - **Built for one hand.** A sticky, frosted header with a live overall
-  progress bar and up to three pinned goals (tap one to jump to it), and five
-  tabs along the bottom: Guide, 100%, Hunting, Challenges and Map. Search,
-  filters and backups drop down from the header without ever locking the page.
+  progress bar and, once you pin something, up to three pinned goals (tap one
+  to jump to it). Three tabs along the bottom: Guide, Checklists and Map.
+  Search, filters and backups drop down from the header without ever locking
+  the page.
+- **One page per chapter.** The Guide opens on the chapter you are in: what
+  to do now and how, then the rest of the chapter in order, with the steps
+  you have finished folded away. Other chapters, Chapter I included, are a
+  tap away. Checklists opens on an index of the 100% lists, Hunting and
+  crafting, and Challenges.
 - **Already playing?** Pick the part of the story you are in and every story
   mission before it is ticked for you (side steps too, if you like), with an
   undo. Later parts are offered as numbers only.
-- **Recommended next.** A ranked list of what to do now: anything you are
-  about to miss first, then worthwhile side content that has just opened up,
-  then reminders about choices you made, then the next story mission.
-- **Where to find it.** Each step says where it starts, with a jump to its
-  pin on the map and to its full guide entry. Collections that run all game
-  (cigarette cards, dinosaur bones, rock carvings, legendary fish, the
-  greenhouse orders) are marked "Start now, finish later", and those with a
-  checklist link straight to it.
+- **Do this now.** The top of the Guide holds the one step to do next, ranked
+  the same way every time: anything you are about to miss first, then
+  worthwhile side content that has just opened up, then reminders about
+  choices you made, then the next story mission. Tick it and the next one
+  takes its place.
+- **How to do it.** Every step in an open guide unfolds to say where it
+  starts, with a jump to its pin on the map, then how to play it. Collections
+  that run all game (cigarette cards, dinosaur bones, rock carvings,
+  legendary fish, the greenhouse orders) are marked "Start now, finish
+  later", and those with a checklist link straight to it.
+- **Nearby, for 100%.** The step in hand lists the unfinished checklist
+  entries close to where it starts, marked optional, so pickups for 100% fit
+  into the ride you are already on.
 - **Less riding.** Within each stretch of free time the stops are ordered as
   a short loop instead of zig-zagging across the map.
 - **Spoiler Firewall.** Later chapters are never searched, recommended or
@@ -28,13 +39,15 @@ where you are in the story and shows only what you have reached.
 - **Decision memory.** Record the choices you make; steps further on remind
   you what you chose when it matters.
 - **Pre-finale missables audit.** When the next story mission is a point of no
-  return, the app shows what you will lose if you carry on.
-- **Chapter guides behind spoiler gates.** A guide per part of the story:
-  recommended order with start points, tactics, the best choices (logged so
-  later steps can remind you), missables and loot, "while you're near" notes,
-  "stop & do this" detours, companion activities and camp requests. Chapter II
-  is open; each later part opens only when you confirm, one at a time, and its
-  file is not even loaded until then.
+  return, the Guide shows what you will lose if you carry on, and every
+  chapter's page ends with what can still be lost in it.
+- **Chapter guides behind spoiler gates.** A guide per part of the story,
+  read in the Guide itself: recommended order with start points, tactics, the
+  best choices (logged so later steps can remind you), missables and loot,
+  "while you're near" notes, "stop and do this" detours, companion activities
+  and camp requests. Chapter II is open; each later part opens only when you
+  confirm, in order (one tap opens every part you have already reached), and
+  its file is not even loaded until then.
 - **Offline map.** A survey chart drawn from the game's own zone and track
   data: the real coastline, state borders, districts shaded by terrain
   (snowy Grizzlies, forest, plains, swamp, desert), lakes and rivers, and the
@@ -91,14 +104,14 @@ src/
     mapPins.ts      pins built from the data, and the map's filter
   engine/      pure TypeScript, no DOM or storage
     graph.ts        builds and validates the DAG; createView() = the firewall
-    recommender.ts  "Recommended next" scoring and the missables audit
+    recommender.ts  "Do this now" scoring and the missables audit
     migrations.ts   v1 → v2 → v3 → v4 → v5 import, non-destructive
     storage.ts      load, save, archive, import, undo, export
     search.ts       searches the spoiler-safe view only
   state/       useCompanion (the one place the view is created), lazy loaders,
-               pinned goals, filters
-  components/  React UI: header, bottom tabs, sheets, and the screens (Next,
-               Chapters, Route, Audit, 100%, Hunting, Challenges, Map)
+               pinned goals, filters, and what one chapter's page holds
+  components/  React UI: header, bottom tabs, sheets, and the screens (the
+               Guide, the Checklists index, 100%, Hunting, Challenges, Map)
   pwa/         service worker registration (updates itself)
 e2e/           Playwright checks in a phone-sized browser
 ```
