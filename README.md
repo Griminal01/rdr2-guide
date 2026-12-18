@@ -73,6 +73,10 @@ where you are in the story and shows only what you have reached.
   without losing anything, and you see what a backup would change before it
   is merged. See [docs/legacy-state.md](docs/legacy-state.md).
 
+## First session
+
+Start on **Guide** and mark only missions you have completed. Pin a goal to return to it quickly. Open **Checklists** for optional progress or **Map** for locations. Use the header backup controls before changing browsers or clearing storage.
+
 ## Getting started
 
 Needs Node 22 (`.nvmrc`).
