@@ -49,7 +49,7 @@ jobs:
 
       # The browser matches the @playwright/test version in the lockfile.
       - name: Install Chromium for the mobile check
-        run: npx playwright install --with-deps chromium
+        run: npx playwright install --with-deps --only-shell chromium
 
       - name: Mobile check (412 × 915, touch)
         run: npm run test:e2e
